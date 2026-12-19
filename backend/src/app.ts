@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { notFound } from './middleware/notFound';
 import { errorHandler } from './middleware/errorHandler';
+import categoryRoutes from './modules/categories/category.routes';
 
 const app = express();
 
@@ -24,6 +25,8 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+app.use('/api/categories', categoryRoutes);
 
 // Must come after all routes
 app.use(notFound);
