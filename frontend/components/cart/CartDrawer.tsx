@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { X, Minus, Plus } from 'lucide-react';
 import { useCart, cartCount, cartSubtotal, MAX_PER_ITEM } from '@/lib/cart-store';
 import { formatPrice } from '@/lib/format';
+import { Price } from '@/components/locale/Price';
 
 const FREE_SHIPPING_THRESHOLD = 10000; // £100, placeholder until the client confirms
 

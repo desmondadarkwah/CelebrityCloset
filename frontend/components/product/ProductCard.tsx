@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ProductListItem } from '@/types/product';
-import { formatPrice } from '@/lib/format';
+import { Price } from '@/components/locale/Price';
 
 export function ProductCard({ product }: { product: ProductListItem }) {
   const [primary, secondary] = product.images;
@@ -44,7 +44,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
       <div className="mt-3 space-y-1">
         <p className="text-xs uppercase tracking-wider text-muted">{product.brand?.name}</p>
         <h3 className="text-sm leading-snug">{product.title}</h3>
-        <p className="text-sm">{formatPrice(product.priceFrom)}</p>
+        <p className="text-sm"><Price pence={product.priceFrom} /></p>
       </div>
     </Link>
   );

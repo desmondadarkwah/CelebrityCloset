@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { PublicVariant } from '@/types/product';
-import { formatPrice } from '@/lib/format';
+import { Price } from '@/components/locale/Price';
 import { convertSize, supportsConversion, SIZE_REGIONS, type SizeRegion } from '@/lib/sizes';
 import { useCart } from '@/lib/cart-store';
 
@@ -60,11 +60,11 @@ export function ProductPurchase({ variants, sizeSystem, product }: Props) {
       <div className="flex items-baseline gap-3">
         <p className={`text-xl ${compareAt ? 'text-sale' : ''}`}>
           {!selected && pricesDiffer && <span className="text-sm text-muted">From </span>}
-          {formatPrice(price)}
+          <Price pence={price} />
         </p>
         {compareAt && (
           <>
-            <p className="text-muted line-through">{formatPrice(compareAt)}</p>
+            <p className="text-muted line-through"><Price pence={compareAt} /></p>
             <span className="bg-sale px-2 py-0.5 text-xs text-white">
               -{Math.round((1 - price / compareAt) * 100)}%
             </span>

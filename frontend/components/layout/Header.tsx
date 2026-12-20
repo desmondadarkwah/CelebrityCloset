@@ -3,6 +3,7 @@ import { Search, User, Heart } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/navigation';
 import { MobileMenu } from './MobileMenu';
 import { CartButton } from './CartButton';
+import { CountrySelector } from '@/components/locale/CountrySelector';
 
 const iconButton =
   'relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-ink/5';
@@ -35,6 +36,9 @@ export function Header() {
 
         {/* Right: actions */}
         <div className="flex items-center justify-end gap-1">
+          <div className="hidden sm:block">
+            <CountrySelector />
+          </div>
           <button type="button" aria-label="Search" className={iconButton}>
             <Search size={20} strokeWidth={1.5} />
           </button>

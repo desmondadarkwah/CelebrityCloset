@@ -5,6 +5,9 @@ import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CartDrawer } from '@/components/cart/CartDrawer';
+import { Suspense } from 'react';
+import { getLocaleData } from '@/lib/locale';
+import { LocaleInit } from '@/components/locale/LocaleInit';
 
 const display = Instrument_Serif({
   subsets: ['latin'],
@@ -28,6 +31,11 @@ export const metadata: Metadata = {
     'Authentic branded clothing, sneakers, fragrances, bags and gift sets. Shipped from the UK.',
 };
 
+async function LocaleData() {
+  const data = await getLocaleData();
+  return <LocaleInit countries={data.countries} rates={data.rates} />;
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -39,6 +47,9 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <CartDrawer />
+        <Suspense fallback={null}>
+          <LocaleData />
+        </Suspense>
       </body>
     </html>
   );

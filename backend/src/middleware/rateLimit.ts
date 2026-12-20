@@ -25,3 +25,12 @@ export const apiLimiter = rateLimit({
     message: 'Too many requests. Please slow down.',
   },
 });
+
+// Checkout: stops bots from holding all the stock with fake checkouts
+export const checkoutLimiter = rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many checkout attempts. Please wait a few minutes.' },
+});

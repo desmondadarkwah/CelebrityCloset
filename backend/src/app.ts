@@ -13,6 +13,8 @@ import inventoryRoutes from './modules/inventory/inventory.routes';
 import uploadRoutes from './modules/uploads/upload.routes';
 import productAdminRoutes from './modules/products/product.admin.routes';
 import shippingRoutes from './modules/shipping/shipping.routes';
+import currencyRoutes from './modules/currency/currency.routes';
+import checkoutRoutes from './modules/checkout/checkout.routes';
 
 const app = express();
 
@@ -51,6 +53,8 @@ app.use('/api/brands', brandRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/admin/products', productAdminRoutes);
 app.use('/api/shipping', shippingRoutes);
+app.use('/api/currency', currencyRoutes);
+app.use('/api/checkout', checkoutRoutes);
 
 // Must come after all routes
 app.use(notFound);

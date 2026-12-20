@@ -38,3 +38,16 @@ export const requireRole =
     }
     next();
   };
+
+  // Attach the user if logged in, but don't block guests
+export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (token) {
+    try {
+      req.user = verifyToken(token);
+    } catch {
+      // invalid or expired token: just continue as a guest
+    }
+  }
+  next();
+}
