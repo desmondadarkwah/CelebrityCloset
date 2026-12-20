@@ -1,0 +1,186 @@
+import mongoose, { ClientSession, Types } from 'mongoose';
+import { Product } from './product.model';
+import { Variant } from './variant.model';
+import { Brand } from '../brands/brand.model';
+import { Category } from '../categories/category.model';
+import { AppError } from '../../utils/AppError';
+import { slugify } from '../../utils/slugify';
+import { isDuplicateKeyError } from '../../utils/mongoErrors';
+import { CreateProductInput } from './product.validation';
+import { getCategoryAndDescendantIds } from '../categories/category.service';
+import { ListProductsQuery, SetImagesInput } from './product.validation';
+import { deleteImages } from '../uploads/upload.service';
+
+// "nike-tech-fleece-set", or "nike-tech-fleece-set-2" if that's taken
+async function generateUniqueSlug(title: string): Promise<string> {
+  const base = slugify(title);
+  let slug = base;
+  let n = 2;
+  while (await Product.exists({ slug })) {
+    slug = `${base}-${n++}`;
+  }
+  return slug;
+}
+
+// Recalculate the product's "from £X" price and in-stock flag from its variants
+export async function refreshProductSummary(
+  productId: Types.ObjectId | string,
+  session?: ClientSession
+) {
+  const variants = await Variant.find({ product: productId, isActive: true })
+    .session(session ?? null)
+    .lean();
+
+  const priceFrom = variants.length ? Math.min(...variants.map((v) => v.price)) : 0;
+  const inStock = variants.some((v) => v.stock - v.reserved > 0);
+
+  await Product.updateOne({ _id: productId }, { priceFrom, inStock }, { session });
+}
+
+// ADMIN: full product with every variant detail
+export async function getProductById(id: Types.ObjectId | string) {
+  const product = await Product.findById(id)
+    .populate('brand', 'name slug')
+    .populate('category', 'name slug sizeSystem')
+    .lean();
+
+  if (!product) throw new AppError('Product not found', 404);
+
+  const variants = await Variant.find({ product: id }).sort({ createdAt: 1 }).lean();
+  return { ...product, variants };
+}
+
+// ADMIN: create a product and its variants together, all or nothing
+export async function createProduct(input: CreateProductInput) {
+  const [brandExists, categoryExists] = await Promise.all([
+    Brand.exists({ _id: input.brand }),
+    Category.exists({ _id: input.category }),
+  ]);
+  if (!brandExists) throw new AppError('Brand not found', 404);
+  if (!categoryExists) throw new AppError('Category not found', 404);
+
+  const { variants, ...productData } = input;
+  const slug = await generateUniqueSlug(productData.title);
+
+  const session = await mongoose.startSession();
+  try {
+    let productId!: Types.ObjectId;
+
+    await session.withTransaction(async () => {
+      const [product] = await Product.create([{ ...productData, slug }], { session });
+      productId = product._id;
+
+      await Variant.insertMany(
+        variants.map((v) => ({ ...v, product: product._id })),
+        { session }
+      );
+
+      await refreshProductSummary(product._id, session);
+    });
+
+    return getProductById(productId);
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new AppError('Duplicate size/colour combination or SKU', 409);
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
+}
+
+// PUBLIC: what customers see, which is only published products and safe fields
+export async function getPublishedProductBySlug(slug: string) {
+  const product = await Product.findOne({ slug, status: 'published' })
+    .populate('brand', 'name slug')
+    .populate('category', 'name slug sizeSystem')
+    .lean();
+
+  if (!product) throw new AppError('Product not found', 404);
+
+  const variants = await Variant.find({ product: product._id, isActive: true })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  return {
+    ...product,
+    variants: variants.map((v) => {
+      const available = Math.max(0, v.stock - v.reserved);
+      return {
+        _id: v._id,
+        options: v.options,
+        price: v.price,
+        compareAtPrice: v.compareAtPrice,
+        available,
+        isLowStock: available > 0 && available <= v.lowStockThreshold,
+      };
+    }),
+  };
+}
+
+const SORTS = {
+  newest: { createdAt: -1 },
+  price_asc: { priceFrom: 1 },
+  price_desc: { priceFrom: -1 },
+} as const;
+
+// PUBLIC: the shop grid
+export async function listPublishedProducts(query: ListProductsQuery) {
+  const { page, limit, category, brand, minPrice, maxPrice, inStock, sort, q } = query;
+  const filter: Record<string, unknown> = { status: 'published' };
+
+  if (category) {
+    filter.category = { $in: await getCategoryAndDescendantIds(category) };
+  }
+
+  if (brand) {
+    const found = await Brand.findOne({ slug: brand }).select('_id').lean();
+    if (!found) {
+      return { items: [], pagination: { page, limit, total: 0, totalPages: 0 } };
+    }
+    filter.brand = found._id;
+  }
+
+  if (minPrice != null || maxPrice != null) {
+    filter.priceFrom = {
+      ...(minPrice != null && { $gte: minPrice }),
+      ...(maxPrice != null && { $lte: maxPrice }),
+    };
+  }
+
+  if (inStock) filter.inStock = true;
+  if (q) filter.$text = { $search: q };
+
+  const [items, total] = await Promise.all([
+    Product.find(filter)
+      .sort(SORTS[sort])
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select('title slug brand images priceFrom inStock ratingAvg ratingCount isFeatured')
+      .populate('brand', 'name slug')
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+
+  return {
+    items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+// ADMIN: replace a product's images (the array order = display order)
+export async function setProductImages(productId: string, { images }: SetImagesInput) {
+  const product = await Product.findById(productId);
+  if (!product) throw new AppError('Product not found', 404);
+
+  // Images that were removed get deleted from Cloudinary too, so we don't pay to store them
+  const keptIds = new Set(images.map((i) => i.publicId));
+  const removedIds = product.images.map((i) => i.publicId).filter((id) => !keptIds.has(id));
+
+  product.set('images', images);
+  await product.save();
+
+  if (removedIds.length) await deleteImages(removedIds);
+
+  return getProductById(productId);
+}

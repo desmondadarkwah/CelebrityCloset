@@ -62,3 +62,22 @@ export async function createCategory(input: CreateCategoryInput) {
     throw err;
   }
 }
+
+// Men → [Men, Clothing, Hoodies, Footwear, ...] so filtering by Men includes everything inside it
+export async function getCategoryAndDescendantIds(rootId: string): Promise<string[]> {
+  const all = await Category.find({ isActive: true }).select('_id parent').lean();
+
+  const result: string[] = [rootId];
+  const queue: string[] = [rootId];
+
+  while (queue.length) {
+    const current = queue.shift()!;
+    for (const c of all) {
+      if (c.parent && String(c.parent) === current) {
+        result.push(String(c._id));
+        queue.push(String(c._id));
+      }
+    }
+  }
+  return result;
+}

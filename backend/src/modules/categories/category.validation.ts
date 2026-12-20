@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { SIZE_SYSTEMS } from './category.model';
+import { objectId } from '../../utils/validation';
 
-// A valid MongoDB ID is 24 hexadecimal characters
-const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID');
 
 export const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(60),

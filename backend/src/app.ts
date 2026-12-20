@@ -6,6 +6,11 @@ import { errorHandler } from './middleware/errorHandler';
 import categoryRoutes from './modules/categories/category.routes';
 import cookieParser from 'cookie-parser';
 import authRoutes from './modules/auth/auth.routes';
+import { apiLimiter } from './middleware/rateLimit';
+import brandRoutes from './modules/brands/brand.routes';
+import productRoutes from './modules/products/product.routes';
+import inventoryRoutes from './modules/inventory/inventory.routes';
+import uploadRoutes from './modules/uploads/upload.routes';
 
 const app = express();
 
@@ -25,6 +30,12 @@ app.use(express.json({ limit: '1mb' }));
 
 app.use(cookieParser());
 
+app.use('/api', apiLimiter);
+
+app.use('/api/products', productRoutes);
+
+app.use('/api/inventory', inventoryRoutes);
+
 // Health check: tells us the API is alive
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -33,6 +44,9 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/categories', categoryRoutes);
 
 app.use('/api/auth', authRoutes);
+
+app.use('/api/brands', brandRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 // Must come after all routes
 app.use(notFound);
