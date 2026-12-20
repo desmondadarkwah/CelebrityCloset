@@ -8,7 +8,12 @@ import { slugify } from '../../utils/slugify';
 import { isDuplicateKeyError } from '../../utils/mongoErrors';
 import { CreateProductInput } from './product.validation';
 import { getCategoryAndDescendantIds } from '../categories/category.service';
-import { ListProductsQuery, SetImagesInput } from './product.validation';
+import {
+  ListProductsQuery,
+  SetImagesInput,
+  UpdateProductInput,
+  AdminListQuery,
+} from './product.validation';
 import { deleteImages } from '../uploads/upload.service';
 
 // "nike-tech-fleece-set", or "nike-tech-fleece-set-2" if that's taken
@@ -183,4 +188,43 @@ export async function setProductImages(productId: string, { images }: SetImagesI
   if (removedIds.length) await deleteImages(removedIds);
 
   return getProductById(productId);
+}
+
+// ADMIN: edit product details (title, description, status, etc.)
+export async function updateProduct(productId: string, input: UpdateProductInput) {
+  if (input.brand && !(await Brand.exists({ _id: input.brand }))) {
+    throw new AppError('Brand not found', 404);
+  }
+  if (input.category && !(await Category.exists({ _id: input.category }))) {
+    throw new AppError('Category not found', 404);
+  }
+
+  const product = await Product.findByIdAndUpdate(productId, input, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+  if (!product) throw new AppError('Product not found', 404);
+
+  return getProductById(productId);
+}
+
+// ADMIN: list every product, including drafts and archived
+export async function listAdminProducts({ page, limit, status, q }: AdminListQuery) {
+  const filter: Record<string, unknown> = {};
+  if (status) filter.status = status;
+  if (q) filter.$text = { $search: q };
+
+  const [items, total] = await Promise.all([
+    Product.find(filter)
+      .sort({ updatedAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select('title slug status images priceFrom inStock brand category updatedAt')
+      .populate('brand', 'name')
+      .populate('category', 'name')
+      .lean(),
+    Product.countDocuments(filter),
+  ]);
+
+  return { items, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
 }

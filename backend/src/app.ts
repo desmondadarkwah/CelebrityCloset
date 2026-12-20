@@ -11,6 +11,7 @@ import brandRoutes from './modules/brands/brand.routes';
 import productRoutes from './modules/products/product.routes';
 import inventoryRoutes from './modules/inventory/inventory.routes';
 import uploadRoutes from './modules/uploads/upload.routes';
+import productAdminRoutes from './modules/products/product.admin.routes';
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use('/api/auth', authRoutes);
 
 app.use('/api/brands', brandRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/admin/products', productAdminRoutes);
 
 // Must come after all routes
 app.use(notFound);

@@ -72,3 +72,16 @@ export const setImagesSchema = z.object({
 });
 
 export type SetImagesInput = z.infer<typeof setImagesSchema>;
+
+// Edit product details. Variants are managed separately
+export const updateProductSchema = createProductSchema.omit({ variants: true }).partial();
+
+export const adminListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  status: z.enum(PRODUCT_STATUSES).optional(),
+  q: z.string().trim().max(100).optional(),
+});
+
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type AdminListQuery = z.infer<typeof adminListQuerySchema>;
