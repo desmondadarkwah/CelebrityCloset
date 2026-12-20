@@ -1,12 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
   cacheComponents: true,
   partialPrefetching: true,
+
+  // Runs Tailwind on every CSS file. Don't remove
   turbopack: {
     rules: {
       "*.css": {
@@ -14,6 +15,17 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+
+  // Only allow optimised images from our own Cloudinary account
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        pathname: "/dj89w6ivm/**",
+      },
+    ],
   },
 };
 
