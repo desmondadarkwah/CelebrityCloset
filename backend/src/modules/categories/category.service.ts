@@ -1,8 +1,12 @@
-import { Category } from './category.model';
+import { Types } from 'mongoose';
+import { Category, ICategory } from './category.model';
 import { AppError } from '../../utils/AppError';
+import { isDuplicateKeyError } from '../../utils/mongoErrors';
 import { CreateCategoryInput } from './category.validation';
 
 const MAX_DEPTH = 3; // Department → Category → Subcategory
+
+type CategoryDoc = ICategory & { _id: Types.ObjectId };
 
 // Get all active categories as a nested tree (for the menu)
 export async function getCategoryTree() {
@@ -30,7 +34,7 @@ export async function getCategoryTree() {
 // Work out how deep a category sits (Men = 1, Men > Clothing = 2, ...)
 async function getDepth(categoryId: string): Promise<number> {
   let depth = 0;
-  let current = await Category.findById(categoryId).lean();
+  let current: CategoryDoc | null = await Category.findById(categoryId).lean();
   while (current) {
     depth++;
     current = current.parent ? await Category.findById(current.parent).lean() : null;
@@ -56,7 +60,7 @@ export async function createCategory(input: CreateCategoryInput) {
   try {
     return await Category.create(input);
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === 11000) {
+    if (isDuplicateKeyError(err)) {
       throw new AppError('A category with this name already exists here', 409);
     }
     throw err;
@@ -80,4 +84,36 @@ export async function getCategoryAndDescendantIds(rootId: string): Promise<strin
     }
   }
   return result;
+}
+
+// "men/footwear" → the Footwear category under Men, plus its breadcrumb trail and subcategories
+export async function getCategoryByPath(path: string) {
+  const slugs = path.split('/').filter(Boolean);
+  if (slugs.length === 0 || slugs.length > MAX_DEPTH) {
+    throw new AppError('Category not found', 404);
+  }
+
+  let parent: Types.ObjectId | null = null;
+  const breadcrumb: { _id: Types.ObjectId; name: string; slug: string }[] = [];
+
+  for (const slug of slugs) {
+    const category: CategoryDoc | null = await Category.findOne({
+      slug,
+      parent,
+      isActive: true,
+    }).lean();
+
+    if (!category) throw new AppError('Category not found', 404);
+
+    breadcrumb.push({ _id: category._id, name: category.name, slug: category.slug });
+    parent = category._id;
+  }
+
+  const current = breadcrumb[breadcrumb.length - 1];
+  const children = await Category.find({ parent, isActive: true })
+    .sort({ order: 1, name: 1 })
+    .select('name slug')
+    .lean();
+
+  return { ...current, breadcrumb, children };
 }

@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { Search, User, Heart, ShoppingBag } from 'lucide-react';
+import { Search, User, Heart } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/navigation';
 import { MobileMenu } from './MobileMenu';
+import { CartButton } from './CartButton';
 
 const iconButton =
   'relative flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-ink/5';
@@ -18,9 +19,8 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm tracking-wide transition-colors hover:text-muted ${
-                  link.label === 'Sale' ? 'text-sale' : ''
-                }`}
+                className={`text-sm tracking-wide transition-colors hover:text-muted ${link.label === 'Sale' ? 'text-sale' : ''
+                  }`}
               >
                 {link.label}
               </Link>
@@ -44,9 +44,7 @@ export function Header() {
           <Link href="/account" aria-label="Account" className={`${iconButton} hidden sm:flex`}>
             <User size={20} strokeWidth={1.5} />
           </Link>
-          <button type="button" aria-label="Bag, 0 items" className={iconButton}>
-            <ShoppingBag size={20} strokeWidth={1.5} />
-          </button>
+          <CartButton />
         </div>
       </div>
     </header>

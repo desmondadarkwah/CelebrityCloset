@@ -36,3 +36,26 @@ export interface ApiResponse<T> {
   pagination?: Pagination;
   message?: string;
 }
+
+export interface PublicVariant {
+  _id: string;
+  options: { size?: string; colour?: string; volume?: string };
+  price: number;            // pence
+  compareAtPrice?: number;  // pence
+  available: number;
+  isLowStock: boolean;
+}
+
+export interface CategoryRef {
+  _id: string;
+  name: string;
+  slug: string;
+  sizeSystem: string;
+}
+
+export interface ProductDetail extends ProductListItem {
+  category: CategoryRef;
+  description: string;
+  details: string[];
+  variants: PublicVariant[];
+}
