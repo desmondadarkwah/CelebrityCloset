@@ -9,19 +9,12 @@ import { startCheckout } from '@/lib/checkout';
 import { formatPrice } from '@/lib/format';
 import type { CheckoutResponse, ShippingCountry } from '@/types/checkout';
 import { OrderSummary } from './OrderSummary';
+import { PaymentStep } from './PaymentStep';
 
 const inputClass =
   'w-full border border-line bg-surface px-4 py-3 text-sm outline-none transition-colors focus:border-ink';
 
-function Field({
-  label,
-  id,
-  children,
-}: {
-  label: string;
-  id: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-xs text-muted">
@@ -75,8 +68,9 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       : method.price
     : null;
 
-  const update = (field: keyof typeof address) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setAddress((a) => ({ ...a, [field]: e.target.value }));
+  const update =
+    (field: keyof typeof address) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setAddress((a) => ({ ...a, [field]: e.target.value }));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,14 +110,7 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
     <div className="mt-8 grid gap-10 lg:grid-cols-[1.3fr_1fr]">
       <div>
         {checkout ? (
-          /* Payment form goes here in the next step */
-          <div className="border border-line bg-surface p-6">
-            <p className="text-sm text-muted">Order {checkout.orderNumber} created</p>
-            <p className="mt-2">
-              Total to pay: <strong>{formatPrice(checkout.total)}</strong>
-            </p>
-            <p className="mt-4 text-sm text-muted">The payment form comes in the next step.</p>
-          </div>
+          <PaymentStep checkout={checkout} onBack={() => setCheckout(null)} />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-10">
             {/* Contact */}
@@ -213,7 +200,9 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
                         <span>
                           {m.name}
                           <span className="block text-xs text-muted">
-                            {m.minDays === m.maxDays ? `${m.minDays} working day` : `${m.minDays}–${m.maxDays} working days`}
+                            {m.minDays === m.maxDays
+                              ? `${m.minDays} working day`
+                              : `${m.minDays}–${m.maxDays} working days`}
                           </span>
                         </span>
                       </span>
@@ -247,7 +236,11 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       </div>
 
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <OrderSummary items={items} subtotal={subtotal} shippingCost={shippingCost} />
+        <OrderSummary
+          items={items}
+          subtotal={checkout?.subtotal ?? subtotal}
+          shippingCost={checkout ? checkout.shippingCost : shippingCost}
+        />
       </div>
     </div>
   );
