@@ -21,3 +21,15 @@ export async function updateStatus(req: Request, res: Response) {
   const order = await orderAdminService.updateOrderStatus(orderId, req.body);
   res.json({ success: true, data: order });
 }
+
+export async function cancelOrder(req: Request, res: Response) {
+  const orderId = parseOrThrow(objectId, req.params.id);
+  const order = await orderAdminService.cancelOrder(orderId, req.body, req.user!.userId);
+  res.json({ success: true, data: order });
+}
+
+export async function refundOrder(req: Request, res: Response) {
+  const orderId = parseOrThrow(objectId, req.params.id);
+  const order = await orderAdminService.refundOrder(orderId);
+  res.json({ success: true, data: order });
+}

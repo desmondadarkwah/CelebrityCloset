@@ -10,12 +10,12 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   delivered: ['return_requested'],
   return_requested: ['returned', 'delivered'], // 'delivered' = return rejected
   returned: ['refunded'],
-  cancelled: [],
+  cancelled: ['refunded'], // a paid order that was cancelled still needs its refund
   refunded: [],
 };
 
-// Moves the ADMIN can make by hand. "paid" only ever comes from Stripe's webhook,
-// and cancelling/refunding have their own actions that also return stock and money
+// Moves the ADMIN can make with a simple status button.
+// "paid" only comes from Stripe; cancel and refund have their own actions
 export const ADMIN_STATUS_MOVES: Partial<Record<OrderStatus, OrderStatus[]>> = {
   paid: ['processing'],
   processing: ['shipped'],
@@ -23,6 +23,12 @@ export const ADMIN_STATUS_MOVES: Partial<Record<OrderStatus, OrderStatus[]>> = {
   out_for_delivery: ['delivered'],
   return_requested: ['returned', 'delivered'],
 };
+
+// Statuses from which the owner may cancel (before it ships)
+export const CANCELLABLE: OrderStatus[] = ['paid', 'processing'];
+
+// Statuses from which the owner may issue a refund
+export const REFUNDABLE: OrderStatus[] = ['cancelled', 'returned'];
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to);

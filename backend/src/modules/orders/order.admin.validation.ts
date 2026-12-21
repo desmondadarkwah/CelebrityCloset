@@ -20,5 +20,10 @@ export const updateStatusSchema = z
     path: ['trackingNumber'],
   });
 
+export const cancelOrderSchema = z.object({
+  reason: z.string().trim().min(3, 'Please give a reason').max(300),
+});
+
 export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
 export type UpdateStatusInput = z.infer<typeof updateStatusSchema>;
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
