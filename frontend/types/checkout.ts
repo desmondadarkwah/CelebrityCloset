@@ -42,3 +42,24 @@ export interface CheckoutResponse {
   total: number;
   reservedForMinutes: number;
 }
+
+export interface OrderConfirmation {
+  orderNumber: string;
+  status: string;
+  email: string;
+  items: {
+    title: string;
+    brand: string;
+    image?: string;
+    optionLabel: string;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+  }[];
+  subtotal: number;
+  shippingCost: number;
+  discount: number;
+  total: number;
+  shippingMethod: { name: string; minDays: number; maxDays: number };
+  shippingAddress: { fullName: string; city: string; postcode: string; country: string };
+}
