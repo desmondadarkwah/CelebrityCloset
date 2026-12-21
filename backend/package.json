@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "make-admin": "tsx src/scripts/makeAdmin.ts",
-    "seed:shipping": "tsx src/scripts/seedShipping.ts"
+    "seed:shipping": "tsx src/scripts/seedShipping.ts",
+    "email:test": "tsx src/scripts/testEmail.ts"
   },
   "keywords": [],
   "author": "",
