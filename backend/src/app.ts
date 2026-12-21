@@ -1,24 +1,29 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+
+// Middleware
 import { notFound } from './middleware/notFound';
 import { errorHandler } from './middleware/errorHandler';
-import categoryRoutes from './modules/categories/category.routes';
-import cookieParser from 'cookie-parser';
-import authRoutes from './modules/auth/auth.routes';
 import { apiLimiter } from './middleware/rateLimit';
+
+// Routes
+import webhookRoutes from './modules/webhooks/stripe.webhook';
+import authRoutes from './modules/auth/auth.routes';
+import categoryRoutes from './modules/categories/category.routes';
 import brandRoutes from './modules/brands/brand.routes';
 import productRoutes from './modules/products/product.routes';
+import productAdminRoutes from './modules/products/product.admin.routes';
 import inventoryRoutes from './modules/inventory/inventory.routes';
 import uploadRoutes from './modules/uploads/upload.routes';
-import productAdminRoutes from './modules/products/product.admin.routes';
 import shippingRoutes from './modules/shipping/shipping.routes';
 import currencyRoutes from './modules/currency/currency.routes';
 import checkoutRoutes from './modules/checkout/checkout.routes';
 
 const app = express();
 
-// Security headers
+// ---------- 1. Security ----------
 app.use(helmet());
 
 // Only our frontend is allowed to call this API
@@ -29,34 +34,36 @@ app.use(
   })
 );
 
-// Read JSON request bodies (limited size, to block oversized requests)
+// ---------- 2. Stripe webhook ----------
+// MUST come before express.json(): Stripe signatures need the raw, unparsed body.
+// Also before the rate limiter, so Stripe is never blocked.
+app.use('/api/webhooks', webhookRoutes);
+
+// ---------- 3. Body parsing, cookies, rate limiting ----------
 app.use(express.json({ limit: '1mb' }));
-
 app.use(cookieParser());
-
 app.use('/api', apiLimiter);
 
-app.use('/api/products', productRoutes);
-
-app.use('/api/inventory', inventoryRoutes);
-
-// Health check: tells us the API is alive
+// ---------- 4. Routes ----------
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-app.use('/api/categories', categoryRoutes);
-
+// Public
 app.use('/api/auth', authRoutes);
-
+app.use('/api/categories', categoryRoutes);
 app.use('/api/brands', brandRoutes);
-app.use('/api/uploads', uploadRoutes);
-app.use('/api/admin/products', productAdminRoutes);
+app.use('/api/products', productRoutes);
 app.use('/api/shipping', shippingRoutes);
 app.use('/api/currency', currencyRoutes);
 app.use('/api/checkout', checkoutRoutes);
 
-// Must come after all routes
+// Admin
+app.use('/api/admin/products', productAdminRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/uploads', uploadRoutes);
+
+// ---------- 5. Errors (must come last) ----------
 app.use(notFound);
 app.use(errorHandler);
 

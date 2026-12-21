@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
@@ -32,5 +32,8 @@ export const checkoutLimiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { success: false, message: 'Too many checkout attempts. Please wait a few minutes.' },
+  message: {
+    success: false,
+    message: 'Too many checkout attempts. Please wait a few minutes.',
+  },
 });
