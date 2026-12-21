@@ -20,6 +20,7 @@ import uploadRoutes from './modules/uploads/upload.routes';
 import shippingRoutes from './modules/shipping/shipping.routes';
 import currencyRoutes from './modules/currency/currency.routes';
 import checkoutRoutes from './modules/checkout/checkout.routes';
+import orderAdminRoutes from './modules/orders/order.admin.routes';
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use('/api/checkout', checkoutRoutes);
 
 // Admin
 app.use('/api/admin/products', productAdminRoutes);
+app.use('/api/admin/orders', orderAdminRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/uploads', uploadRoutes);
 
