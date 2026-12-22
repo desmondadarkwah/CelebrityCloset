@@ -119,19 +119,44 @@ export function orderDelivered(order: IOrder): Rendered {
     html: layout(
       'Delivered',
       `<p style="font-size:15px;line-height:1.6;">Order <strong>${order.orderNumber}</strong> has been delivered. We hope you love it, ${esc(firstName(order))}.</p>
-       <p style="font-size:14px;color:#6b6b6b;">Not quite right? You can return items within 14 days.</p>
-       ${button(`${CLIENT_URL}/shop/new-in`, 'Shop new in')}`
+       <p style="font-size:14px;color:#6b6b6b;">Not quite right? You can request a return within 14 days from your order tracking page.</p>
+       ${button(trackingUrl(order), 'View your order')}`
     ),
-    text: `Order ${order.orderNumber} has been delivered. You can return items within 14 days.`,
+    text: `Order ${order.orderNumber} has been delivered. You can request a return within 14 days: ${trackingUrl(order)}`,
+  };
+}
+
+export function returnRequested(order: IOrder): Rendered {
+  return {
+    subject: `Return request received for ${order.orderNumber}`,
+    html: layout(
+      "We've received your return request",
+      `<p style="font-size:15px;line-height:1.6;">Thanks, ${esc(firstName(order))}. We've received your request to return order <strong>${order.orderNumber}</strong>.</p>
+       <p style="font-size:15px;line-height:1.6;">We'll email you the return address and instructions within 1 working day.
+       Once your parcel arrives back with us, we'll refund <strong>${money(order.total)}</strong> to your original payment method.</p>
+       <p style="font-size:14px;color:#6b6b6b;">Please keep items unworn, with tags attached and in their original packaging.</p>
+       ${button(trackingUrl(order), 'View your order')}`
+    ),
+    text: `We've received your return request for ${order.orderNumber}. We'll email you the return address within 1 working day. View your order: ${trackingUrl(order)}`,
   };
 }
 
 export function orderRefunded(order: IOrder): Rendered {
-  const cancelled = order.statusHistory.some((h) => h.status === 'cancelled' && h.note !== 'Payment not completed within 15 minutes');
+  const cancelled = order.statusHistory.some(
+    (h) => h.status === 'cancelled' && h.note !== 'Payment not completed within 15 minutes'
+  );
+  const returned = order.statusHistory.some((h) => h.status === 'returned');
+
+  const heading = returned
+    ? 'Your return is complete'
+    : cancelled
+      ? 'Your order has been cancelled'
+      : 'Your refund is on its way';
+
   return {
     subject: `Refund for order ${order.orderNumber}`,
     html: layout(
-      cancelled ? 'Your order has been cancelled' : 'Your refund is on its way',
+      heading,
       `<p style="font-size:15px;line-height:1.6;">We've refunded <strong>${money(order.total)}</strong> for order <strong>${order.orderNumber}</strong> to your original payment method.</p>
        <p style="font-size:14px;color:#6b6b6b;">Refunds usually appear within 5–10 working days, depending on your bank.</p>`
     ),

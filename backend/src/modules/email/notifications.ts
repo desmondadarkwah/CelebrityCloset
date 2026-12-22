@@ -6,6 +6,7 @@ import {
   orderShipped,
   orderOutForDelivery,
   orderDelivered,
+  returnRequested,
   orderRefunded,
 } from './templates';
 
@@ -15,6 +16,7 @@ const TEMPLATES: Partial<Record<OrderStatus, (order: IOrder) => { subject: strin
   shipped: orderShipped,
   out_for_delivery: orderOutForDelivery,
   delivered: orderDelivered,
+  return_requested: returnRequested,
   refunded: orderRefunded,
 };
 
