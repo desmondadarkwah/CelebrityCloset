@@ -1,13 +1,9 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, Manrope } from 'next/font/google';
-import './globals.css';
-import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Suspense } from 'react';
+import { Instrument_Serif, Manrope } from 'next/font/google';
 import { getLocaleData } from '@/lib/locale';
 import { LocaleInit } from '@/components/locale/LocaleInit';
+import './globals.css';
 
 const display = Instrument_Serif({
   subsets: ['latin'],
@@ -36,17 +32,12 @@ async function LocaleData() {
   return <LocaleInit countries={data.countries} rates={data.rates} />;
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+// The root layout wraps EVERY page (shop and admin): only things they all share
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
-        <AnnouncementBar />
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <CartDrawer />
+        {children}
         <Suspense fallback={null}>
           <LocaleData />
         </Suspense>
