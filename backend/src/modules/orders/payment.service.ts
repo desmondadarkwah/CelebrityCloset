@@ -4,6 +4,7 @@ import { Order, IOrder } from './order.model';
 import { Variant } from '../products/variant.model';
 import { InventoryLog } from '../inventory/inventoryLog.model';
 import { refreshProductSummary } from '../products/product.service';
+import { notifyOrderStatus } from '../email/notifications';
 import { stripe } from '../../config/stripe';
 
 type OrderDoc = IOrder & { _id: mongoose.Types.ObjectId };
@@ -37,8 +38,11 @@ export async function handlePaymentSucceeded(intent: Stripe.PaymentIntent) {
 // Normal case: turn the held stock into a sale
 async function completeFromReservation(order: OrderDoc) {
   const session = await mongoose.startSession();
+  let completed = false;
+
   try {
     await session.withTransaction(async () => {
+      completed = false;
       const claimed = await Order.findOneAndUpdate(
         { _id: order._id, status: 'pending_payment' },
         {
@@ -74,11 +78,16 @@ async function completeFromReservation(order: OrderDoc) {
       for (const productId of new Set(order.items.map((i) => String(i.product)))) {
         await refreshProductSummary(productId, session);
       }
+      completed = true;
     });
   } finally {
     await session.endSession();
   }
-  console.log(`✅ ${order.orderNumber} paid`);
+
+  if (completed) {
+    console.log(`✅ ${order.orderNumber} paid`);
+    void notifyOrderStatus(order._id); // "Order confirmed" email
+  }
 }
 
 // Rare case: paid after the hold expired. Sell if stock remains, otherwise refund
@@ -138,6 +147,7 @@ async function completeLatePayment(order: OrderDoc, paymentIntentId: string) {
 
   if (sold) {
     console.log(`✅ ${order.orderNumber} paid (after hold expired)`);
+    void notifyOrderStatus(order._id); // "Order confirmed" email
     return;
   }
 
@@ -160,4 +170,5 @@ async function completeLatePayment(order: OrderDoc, paymentIntentId: string) {
     }
   );
   console.log(`↩️ ${order.orderNumber} refunded automatically (sold out before late payment)`);
+  void notifyOrderStatus(order._id); // "Refund" email
 }

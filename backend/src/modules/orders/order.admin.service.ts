@@ -4,6 +4,7 @@ import { User } from '../users/user.model';
 import { Variant } from '../products/variant.model';
 import { InventoryLog } from '../inventory/inventoryLog.model';
 import { refreshProductSummary } from '../products/product.service';
+import { notifyOrderStatus } from '../email/notifications';
 import { stripe } from '../../config/stripe';
 import { AppError } from '../../utils/AppError';
 import { canAdminMove, STATUS_LABELS, CANCELLABLE, REFUNDABLE } from './orderStatus';
@@ -66,6 +67,11 @@ export async function updateOrderStatus(orderId: string, input: UpdateStatusInpu
     throw new AppError('This order was just updated by someone else. Please refresh and try again.', 409);
   }
 
+  // Email the customer (a rejected return going back to "delivered" doesn't need a new email)
+  if (from !== 'return_requested') {
+    void notifyOrderStatus(orderId);
+  }
+
   return updated;
 }
 
@@ -87,7 +93,7 @@ export async function cancelOrder(orderId: string, { reason }: CancelOrderInput,
       if (!order) {
         const exists = await Order.exists({ _id: orderId }).session(session);
         throw exists
-          ? new AppError('Only orders that haven\'t shipped yet can be cancelled', 400)
+          ? new AppError("Only orders that haven't shipped yet can be cancelled", 400)
           : new AppError('Order not found', 404);
       }
 
@@ -159,6 +165,10 @@ export async function refundOrder(orderId: string) {
     },
     { returnDocument: 'after' }
   ).lean();
+
+  if (updated) {
+    void notifyOrderStatus(orderId); // "Refund" email
+  }
 
   return updated ?? order;
 }
