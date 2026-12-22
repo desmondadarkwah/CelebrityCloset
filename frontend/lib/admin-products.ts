@@ -67,6 +67,48 @@ export async function setProductImages(id: string, images: AdminProductImage[]) 
   })).data;
 }
 
+// ---------- Sizes / variants ----------
+
+export interface AddVariantInput {
+  options: { size?: string; colour?: string; volume?: string };
+  price: number;
+  compareAtPrice?: number;
+  stock: number;
+}
+
+export async function addVariant(productId: string, input: AddVariantInput) {
+  return (await adminFetch<AdminProductDetail>(`/admin/products/${productId}/variants`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })).data;
+}
+
+export interface UpdateVariantInput {
+  price?: number;
+  compareAtPrice?: number | null; // null = end the sale
+  isActive?: boolean;
+}
+
+export async function updateVariant(productId: string, variantId: string, input: UpdateVariantInput) {
+  return (await adminFetch<AdminProductDetail>(`/admin/products/${productId}/variants/${variantId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })).data;
+}
+
+// Restock (+) or correct (−). Always recorded in the inventory log
+export async function adjustStock(
+  variantId: string,
+  change: number,
+  reason: 'restock' | 'correction',
+  note?: string
+) {
+  return (await adminFetch<{ variantId: string; stock: number }>(`/inventory/variants/${variantId}/adjust`, {
+    method: 'POST',
+    body: JSON.stringify({ change, reason, note }),
+  })).data;
+}
+
 // ---------- Brands & categories (for the form's dropdowns) ----------
 
 export interface BrandOption {
@@ -112,4 +154,17 @@ export function flattenCategories(
       ...flattenCategories(node.children ?? [], [...path, node.name]),
     ];
   });
+}
+
+// "120" or "120.00" or "£120" → 12000 pence (or null if invalid)
+export function toPence(value: string): number | null {
+  const cleaned = value.replace(/[£,\s]/g, '');
+  if (!cleaned) return null;
+  const pounds = Number(cleaned);
+  return Number.isFinite(pounds) && pounds >= 0 ? Math.round(pounds * 100) : null;
+}
+
+// 12000 → "120.00" (for filling price inputs)
+export function toPounds(pence?: number): string {
+  return pence == null ? '' : (pence / 100).toFixed(2);
 }

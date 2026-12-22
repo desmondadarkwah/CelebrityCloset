@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useCart, cartSubtotal } from '@/lib/cart-store';
 import { useLocale } from '@/lib/locale-store';
+import { useSession } from '@/lib/session-store';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { startCheckout } from '@/lib/checkout';
+import { getCheckoutDetails } from '@/lib/account';
+import { suggestEmail } from '@/lib/email-suggest';
 import { formatPrice } from '@/lib/format';
 import type { CheckoutResponse, ShippingCountry } from '@/types/checkout';
 import { OrderSummary } from './OrderSummary';
@@ -29,6 +32,8 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
   const mounted = useHasMounted();
   const items = useCart((s) => s.items);
   const localeCountry = useLocale((s) => s.country);
+  const user = useSession((s) => s.user);
+  const sessionLoaded = useSession((s) => s.loaded);
 
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState({
@@ -44,6 +49,7 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
 
   // Start with the country the visitor chose in the header, if we ship there
   useEffect(() => {
@@ -51,6 +57,29 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       setAddress((a) => ({ ...a, country: localeCountry.code }));
     }
   }, [countries, localeCountry.code]);
+
+  // Signed in: fill in their email, and their last address if they've ordered before
+  useEffect(() => {
+    if (!user || prefilled) return;
+    setPrefilled(true);
+    setEmail((e) => e || user.email);
+    setAddress((a) => ({ ...a, fullName: a.fullName || user.name }));
+
+    getCheckoutDetails()
+      .then((details) => {
+        if (!details) return;
+        const shipsThere = countries.some((c) => c.code === details.shippingAddress.country);
+        setAddress((a) => ({
+          ...a,
+          ...details.shippingAddress,
+          line2: details.shippingAddress.line2 ?? '',
+          country: shipsThere ? details.shippingAddress.country : a.country,
+        }));
+      })
+      .catch(() => {
+        /* pre-filling is a nice-to-have: ignore errors */
+      });
+  }, [user, prefilled, countries]);
 
   const selectedCountry = countries.find((c) => c.code === address.country);
   const methods = useMemo(() => selectedCountry?.zone.methods ?? [], [selectedCountry]);
@@ -67,6 +96,8 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       ? 0
       : method.price
     : null;
+
+  const emailSuggestion = suggestEmail(email);
 
   const update =
     (field: keyof typeof address) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -115,7 +146,14 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
           <form onSubmit={handleSubmit} className="space-y-10">
             {/* Contact */}
             <section>
-              <h2 className="text-sm font-medium">Contact</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-medium">Contact</h2>
+                {sessionLoaded && !user && (
+                  <Link href="/account/login?next=/checkout" className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+                    Have an account? Sign in
+                  </Link>
+                )}
+              </div>
               <div className="mt-4">
                 <Field label="Email address" id="email">
                   <input
@@ -128,7 +166,17 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
                     className={inputClass}
                   />
                 </Field>
-                <p className="mt-2 text-xs text-muted">We'll send your order confirmation and tracking here.</p>
+
+                {emailSuggestion ? (
+                  <p className="mt-2 text-xs">
+                    Did you mean <strong>{emailSuggestion}</strong>?{' '}
+                    <button type="button" onClick={() => setEmail(emailSuggestion)} className="underline underline-offset-4">
+                      Yes, fix it
+                    </button>
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-muted">We'll send your order confirmation and tracking here.</p>
+                )}
               </div>
             </section>
 

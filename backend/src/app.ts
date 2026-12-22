@@ -11,6 +11,7 @@ import { apiLimiter } from './middleware/rateLimit';
 // Routes
 import webhookRoutes from './modules/webhooks/stripe.webhook';
 import authRoutes from './modules/auth/auth.routes';
+import accountRoutes from './modules/account/account.routes';
 import categoryRoutes from './modules/categories/category.routes';
 import brandRoutes from './modules/brands/brand.routes';
 import productRoutes from './modules/products/product.routes';
@@ -22,6 +23,9 @@ import currencyRoutes from './modules/currency/currency.routes';
 import checkoutRoutes from './modules/checkout/checkout.routes';
 import orderAdminRoutes from './modules/orders/order.admin.routes';
 import trackingRoutes from './modules/orders/tracking.routes';
+import statsRoutes from './modules/admin/stats.routes';
+import reviewRoutes from './modules/reviews/review.routes';
+import reviewAdminRoutes from './modules/reviews/review.admin.routes';
 
 const app = express();
 
@@ -60,10 +64,16 @@ app.use('/api/shipping', shippingRoutes);
 app.use('/api/currency', currencyRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/orders', trackingRoutes);
+app.use('/api/reviews', reviewRoutes);
+
+// Signed-in customers
+app.use('/api/account', accountRoutes);
 
 // Admin
+app.use('/api/admin/stats', statsRoutes);
 app.use('/api/admin/products', productAdminRoutes);
 app.use('/api/admin/orders', orderAdminRoutes);
+app.use('/api/admin/reviews', reviewAdminRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/uploads', uploadRoutes);
 

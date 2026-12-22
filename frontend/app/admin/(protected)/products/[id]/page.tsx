@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { getAdminProduct } from '@/lib/admin-products';
 import { ImageManager } from '@/components/admin/ImageManager';
+import { VariantsEditor } from '@/components/admin/VariantsEditor';
 import { ProductDetailsForm } from '@/components/admin/ProductDetailsForm';
 import type { AdminProductDetail } from '@/types/admin';
 
@@ -42,6 +43,7 @@ export default function EditProductPage() {
 
       <div className="mt-8 space-y-6">
         <ImageManager productId={product._id} productTitle={product.title} initialImages={product.images} />
+        <VariantsEditor product={product} onChanged={setProduct} />
         <ProductDetailsForm product={product} onSaved={setProduct} />
       </div>
     </div>

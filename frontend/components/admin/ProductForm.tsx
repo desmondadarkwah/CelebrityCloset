@@ -130,7 +130,7 @@ export function ProductForm() {
 
     setSaving(true);
     try {
-      await createProduct({
+      const created = await createProduct({
         title: title.trim(),
         brand: brandId,
         category: categoryId,
@@ -142,7 +142,8 @@ export function ProductForm() {
         status,
         variants,
       });
-      router.push('/admin/products');
+      // Go straight to the edit page to add photos
+      router.push(`/admin/products/${created._id}`);
     } catch (err) {
       setError((err as Error).message);
       setSaving(false);

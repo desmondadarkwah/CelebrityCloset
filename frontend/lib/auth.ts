@@ -15,6 +15,14 @@ export async function login(email: string, password: string): Promise<User> {
   return res.data;
 }
 
+export async function register(name: string, email: string, password: string): Promise<User> {
+  const res = await adminFetch<User>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password }),
+  });
+  return res.data;
+}
+
 export async function logout(): Promise<void> {
   await adminFetch('/auth/logout', { method: 'POST' }).catch(() => {});
 }
