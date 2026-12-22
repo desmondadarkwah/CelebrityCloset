@@ -83,6 +83,33 @@ export interface AdminProductListItem {
   updatedAt: string;
 }
 
+export interface AdminVariant {
+  _id: string;
+  options: { size?: string; colour?: string; volume?: string };
+  sku?: string;
+  price: number;
+  compareAtPrice?: number;
+  stock: number;
+  reserved: number;
+  lowStockThreshold: number;
+  isActive: boolean;
+}
+
+export interface AdminProductDetail {
+  _id: string;
+  title: string;
+  slug: string;
+  status: ProductStatus;
+  description: string;
+  details: string[];
+  images: AdminProductImage[];
+  priceFrom: number;
+  inStock: boolean;
+  brand: { _id: string; name: string; slug: string };
+  category: { _id: string; name: string; slug: string; sizeSystem: string };
+  variants: AdminVariant[];
+}
+
 // ---------- Shared ----------
 
 export interface Pagination {
