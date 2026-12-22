@@ -15,13 +15,14 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 // Moves the ADMIN can make with a simple status button.
-// "paid" only comes from Stripe; cancel and refund have their own actions
+// "paid" only comes from Stripe. Cancel, refund and receiving a return have their own actions,
+// because they also move stock and money
 export const ADMIN_STATUS_MOVES: Partial<Record<OrderStatus, OrderStatus[]>> = {
   paid: ['processing'],
   processing: ['shipped'],
   shipped: ['out_for_delivery', 'delivered'],
   out_for_delivery: ['delivered'],
-  return_requested: ['returned', 'delivered'],
+  return_requested: ['delivered'], // reject the return
 };
 
 // Statuses from which the owner may cancel (before it ships)
@@ -29,6 +30,9 @@ export const CANCELLABLE: OrderStatus[] = ['paid', 'processing'];
 
 // Statuses from which the owner may issue a refund
 export const REFUNDABLE: OrderStatus[] = ['cancelled', 'returned'];
+
+// UK Consumer Contracts Regulations: 14 days to cancel after delivery
+export const RETURN_WINDOW_DAYS = 14;
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return TRANSITIONS[from].includes(to);

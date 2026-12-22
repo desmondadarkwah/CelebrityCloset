@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import * as orderAdminService from './order.admin.service';
+import { receiveReturn as receiveReturnService } from './returns.service';
 import { parseOrThrow } from '../../utils/parse';
 import { objectId } from '../../utils/validation';
 import { listOrdersQuerySchema } from './order.admin.validation';
@@ -31,5 +32,11 @@ export async function cancelOrder(req: Request, res: Response) {
 export async function refundOrder(req: Request, res: Response) {
   const orderId = parseOrThrow(objectId, req.params.id);
   const order = await orderAdminService.refundOrder(orderId);
+  res.json({ success: true, data: order });
+}
+
+export async function receiveReturn(req: Request, res: Response) {
+  const orderId = parseOrThrow(objectId, req.params.id);
+  const order = await receiveReturnService(orderId, req.body.restock, req.user!.userId);
   res.json({ success: true, data: order });
 }
