@@ -14,6 +14,8 @@ export interface TrackingInfo {
   isException: boolean;
   steps: TrackingStep[];
   history: { status: string; label: string; at: string }[];
+  canRequestReturn: boolean;
+  returnDeadline: string | null;
   carrier: string | null;
   trackingNumber: string | null;
   carrierUrl: string | null;
@@ -22,3 +24,5 @@ export interface TrackingInfo {
   items: { title: string; brand: string; image?: string; optionLabel: string; quantity: number }[];
   total: number;
 }
+
+export type ReturnReason = 'wrong_size' | 'not_as_described' | 'damaged' | 'changed_mind' | 'other';
