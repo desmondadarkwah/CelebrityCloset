@@ -3,13 +3,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, ShoppingBag, Package, LogOut, Menu, X, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Package, Star, LogOut, Menu, X, ExternalLink } from 'lucide-react';
 import { getMe, logout, type User } from '@/lib/auth';
 
 const NAV = [
   { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingBag },
   { label: 'Products', href: '/admin/products', icon: Package },
+  { label: 'Reviews', href: '/admin/reviews', icon: Star },
 ];
 
 // Lets any admin page read the logged-in admin: const user = useAdminUser()
