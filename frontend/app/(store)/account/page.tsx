@@ -8,6 +8,7 @@ import { LogOut, ChevronRight, Package } from 'lucide-react';
 import { useSession } from '@/lib/session-store';
 import { getMyOrders } from '@/lib/account';
 import { formatPrice } from '@/lib/format';
+import { ReviewableItems } from '@/components/account/ReviewableItems';
 import type { MyOrderSummary } from '@/types/account';
 
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -47,6 +48,9 @@ export default function AccountPage() {
           <LogOut size={16} strokeWidth={1.5} /> Sign out
         </button>
       </div>
+
+      {/* Delivered items not yet reviewed (hidden when there are none) */}
+      <ReviewableItems />
 
       <h2 className="mt-12 text-xs uppercase tracking-[0.15em] text-muted">Your orders</h2>
 
