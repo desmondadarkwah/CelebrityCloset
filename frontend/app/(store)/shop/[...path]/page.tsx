@@ -42,10 +42,10 @@ async function CategoryView({ params, searchParams }: Props) {
   const { path } = await params;
   const sp = await searchParams;
   const key = path.join('/');
+  const sort = typeof sp.sort === 'string' ? sp.sort : 'newest';
 
   // Special collections that aren't categories
   if (key === 'new-in') {
-    const sort = typeof sp.sort === 'string' ? sp.sort : 'newest';
     return (
       <PageShell title="New in" crumbs={[{ label: 'New in', href: '/shop/new-in' }]}>
         <ProductListing query={{}} sort={sort} />
@@ -56,7 +56,10 @@ async function CategoryView({ params, searchParams }: Props) {
   if (key === 'sale') {
     return (
       <PageShell title="Sale" crumbs={[{ label: 'Sale', href: '/shop/sale' }]}>
-        <p className="py-20 text-center text-muted">No sale items right now. Check back soon.</p>
+        <p className="mt-2 text-sm text-muted">
+          Reduced prices on selected sizes, while stock lasts. Discounts apply to the sizes marked on each product.
+        </p>
+        <ProductListing query={{ onSale: 'true' }} sort={sort} />
       </PageShell>
     );
   }
@@ -65,7 +68,6 @@ async function CategoryView({ params, searchParams }: Props) {
   const category = await getCategoryByPath(key);
   if (!category) notFound();
 
-  const sort = typeof sp.sort === 'string' ? sp.sort : 'newest';
   const crumbs = category.breadcrumb.map((c, i) => ({
     label: c.name,
     href: `/shop/${category.breadcrumb.slice(0, i + 1).map((b) => b.slug).join('/')}`,

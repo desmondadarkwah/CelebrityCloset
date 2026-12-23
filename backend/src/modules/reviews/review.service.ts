@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { Review } from './review.model';
+import { Review, ReviewStatus } from './review.model';
 import { Order } from '../orders/order.model';
 import { Product } from '../products/product.model';
 import { User } from '../users/user.model';
@@ -127,7 +127,7 @@ export async function listProductReviews(productId: string, page: number, limit:
 
 // ---------- Admin ----------
 
-export async function listReviewsForAdmin(status: string, page: number) {
+export async function listReviewsForAdmin(status: ReviewStatus, page: number) {
   const limit = 25;
   const [items, total] = await Promise.all([
     Review.find({ status })

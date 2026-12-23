@@ -47,6 +47,7 @@ export const listProductsQuerySchema = z.object({
   minPrice: z.coerce.number().int().min(0).optional(), // pence
   maxPrice: z.coerce.number().int().min(0).optional(), // pence
   inStock: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
+  onSale: z.enum(['true', 'false']).transform((v) => v === 'true').optional(), // the Sale page
   sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
   q: z.string().trim().max(100).optional(), // search text
 });

@@ -25,6 +25,8 @@ export interface IProduct {
   // Summary fields, updated automatically when variants change
   priceFrom: number; // lowest variant price, in pence
   inStock: boolean;
+  onSale: boolean; // at least one in-stock size has a compare-at price
+  maxDiscount: number; // biggest saving across in-stock sizes, as a % (e.g. 20)
   ratingAvg: number;
   ratingCount: number;
 }
@@ -53,6 +55,8 @@ const productSchema = new Schema<IProduct>(
     isFeatured: { type: Boolean, default: false },
     priceFrom: { type: Number, default: 0, min: 0 },
     inStock: { type: Boolean, default: false },
+    onSale: { type: Boolean, default: false },
+    maxDiscount: { type: Number, default: 0, min: 0, max: 100 },
     ratingAvg: { type: Number, default: 0, min: 0, max: 5 },
     ratingCount: { type: Number, default: 0, min: 0 },
   },
@@ -63,6 +67,7 @@ const productSchema = new Schema<IProduct>(
 productSchema.index({ status: 1, category: 1, createdAt: -1 });
 productSchema.index({ status: 1, brand: 1 });
 productSchema.index({ status: 1, priceFrom: 1 });
+productSchema.index({ status: 1, onSale: 1, createdAt: -1 }); // the Sale page
 productSchema.index({ title: 'text', tags: 'text' }); // for search
 
 productSchema.pre('validate', function () {

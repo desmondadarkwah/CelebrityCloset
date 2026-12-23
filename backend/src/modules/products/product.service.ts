@@ -27,7 +27,8 @@ async function generateUniqueSlug(title: string): Promise<string> {
   return slug;
 }
 
-// Recalculate the product's "from £X" price and in-stock flag from its variants
+// Recalculate the product's summary from its variants:
+// "from £X" price, in-stock flag, and sale info (onSale + biggest % off)
 export async function refreshProductSummary(
   productId: Types.ObjectId | string,
   session?: ClientSession
@@ -39,7 +40,16 @@ export async function refreshProductSummary(
   const priceFrom = variants.length ? Math.min(...variants.map((v) => v.price)) : 0;
   const inStock = variants.some((v) => v.stock - v.reserved > 0);
 
-  await Product.updateOne({ _id: productId }, { priceFrom, inStock }, { session });
+  // Only sizes a customer can actually buy count towards the sale,
+  // so a sold-out discounted size doesn't put the product on the Sale page
+  const discounts = variants
+    .filter((v) => v.stock - v.reserved > 0 && v.compareAtPrice != null && v.compareAtPrice > v.price)
+    .map((v) => Math.floor((1 - v.price / v.compareAtPrice!) * 100));
+
+  const onSale = discounts.length > 0;
+  const maxDiscount = onSale ? Math.max(...discounts) : 0;
+
+  await Product.updateOne({ _id: productId }, { priceFrom, inStock, onSale, maxDiscount }, { session });
 }
 
 // ADMIN: full product with every variant detail
@@ -131,7 +141,7 @@ const SORTS = {
 
 // PUBLIC: the shop grid
 export async function listPublishedProducts(query: ListProductsQuery) {
-  const { page, limit, category, brand, minPrice, maxPrice, inStock, sort, q } = query;
+  const { page, limit, category, brand, minPrice, maxPrice, inStock, onSale, sort, q } = query;
   const filter: Record<string, unknown> = { status: 'published' };
 
   if (category) {
@@ -154,6 +164,7 @@ export async function listPublishedProducts(query: ListProductsQuery) {
   }
 
   if (inStock) filter.inStock = true;
+  if (onSale) filter.onSale = true;
   if (q) filter.$text = { $search: q };
 
   const [items, total] = await Promise.all([
@@ -161,7 +172,7 @@ export async function listPublishedProducts(query: ListProductsQuery) {
       .sort(SORTS[sort])
       .skip((page - 1) * limit)
       .limit(limit)
-      .select('title slug brand images priceFrom inStock ratingAvg ratingCount isFeatured')
+      .select('title slug brand images priceFrom inStock onSale maxDiscount ratingAvg ratingCount isFeatured')
       .populate('brand', 'name slug')
       .lean(),
     Product.countDocuments(filter),

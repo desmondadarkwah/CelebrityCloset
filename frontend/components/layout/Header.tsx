@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { Search, Heart } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/navigation';
 import { MobileMenu } from './MobileMenu';
 import { CartButton } from './CartButton';
+import { SearchOverlay } from './SearchOverlay';
+import { WishlistLink } from './WishlistLink';
 import { CountrySelector } from '@/components/locale/CountrySelector';
 import { AccountButton } from '@/components/account/AccountButton';
 
@@ -41,12 +42,8 @@ export function Header() {
           <div className="hidden sm:block">
             <CountrySelector />
           </div>
-          <button type="button" aria-label="Search" className={iconButton}>
-            <Search size={20} strokeWidth={1.5} />
-          </button>
-          <Link href="/wishlist" aria-label="Wishlist" className={`${iconButton} hidden sm:flex`}>
-            <Heart size={20} strokeWidth={1.5} />
-          </Link>
+          <SearchOverlay className={iconButton} />
+          <WishlistLink className={`${iconButton} hidden sm:flex`} />
           <AccountButton className="hidden sm:flex" />
           <CartButton />
         </div>

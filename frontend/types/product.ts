@@ -18,6 +18,8 @@ export interface ProductListItem {
   images: ProductImage[];
   priceFrom: number; // pence
   inStock: boolean;
+  onSale?: boolean;
+  maxDiscount?: number; // biggest % off across in-stock sizes
   ratingAvg: number;
   ratingCount: number;
   isFeatured: boolean;

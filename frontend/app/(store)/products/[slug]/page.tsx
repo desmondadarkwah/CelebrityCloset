@@ -7,6 +7,7 @@ import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductPurchase } from '@/components/product/ProductPurchase';
 import { ProductRatingLink } from '@/components/product/ProductRatingLink';
 import { ProductReviews } from '@/components/product/ProductReviews';
+import { WishlistButton } from '@/components/product/WishlistButton';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -37,6 +38,20 @@ async function ProductView({ params }: Props) {
             <ProductPurchase
               variants={product.variants}
               sizeSystem={product.category.sizeSystem}
+              product={{
+                _id: product._id,
+                slug: product.slug,
+                title: product.title,
+                brandName: product.brand.name,
+                image: product.images[0]?.url,
+              }}
+            />
+          </div>
+
+          {/* Save for later */}
+          <div className="mt-3">
+            <WishlistButton
+              variant="page"
               product={{
                 _id: product._id,
                 slug: product.slug,
