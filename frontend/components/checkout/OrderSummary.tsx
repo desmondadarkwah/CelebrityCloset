@@ -10,12 +10,15 @@ type Props = {
   items: CartItem[];
   subtotal: number;
   shippingCost: number | null; // null = not chosen yet
+  discount?: number;           // pence off
+  discountCode?: string | null;
+  children?: React.ReactNode;  // the discount code box
 };
 
-export function OrderSummary({ items, subtotal, shippingCost }: Props) {
+export function OrderSummary({ items, subtotal, shippingCost, discount = 0, discountCode, children }: Props) {
   const mounted = useHasMounted();
   const currency = useLocale((s) => s.country.currency);
-  const total = subtotal + (shippingCost ?? 0);
+  const total = subtotal - discount + (shippingCost ?? 0);
 
   return (
     <div className="border border-line bg-surface p-6">
@@ -43,11 +46,21 @@ export function OrderSummary({ items, subtotal, shippingCost }: Props) {
         ))}
       </ul>
 
-      <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+      {children}
+
+      <dl className="space-y-2 border-t border-line pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">Subtotal</dt>
           <dd><Price pence={subtotal} /></dd>
         </div>
+        {discount > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-muted">Discount{discountCode ? ` (${discountCode})` : ''}</dt>
+            <dd className="text-sale">
+              −<Price pence={discount} />
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-muted">Delivery</dt>
           <dd>

@@ -6,16 +6,19 @@ import { useCart, cartSubtotal } from '@/lib/cart-store';
 import { useLocale } from '@/lib/locale-store';
 import { useSession } from '@/lib/session-store';
 import { useHasMounted } from '@/hooks/useHasMounted';
-import { startCheckout } from '@/lib/checkout';
+import { startCheckout, previewDiscount } from '@/lib/checkout';
 import { getCheckoutDetails } from '@/lib/account';
 import { suggestEmail } from '@/lib/email-suggest';
 import { formatPrice } from '@/lib/format';
 import type { CheckoutResponse, ShippingCountry } from '@/types/checkout';
 import { OrderSummary } from './OrderSummary';
 import { PaymentStep } from './PaymentStep';
+import { DiscountCodeBox } from './DiscountCodeBox';
 
 const inputClass =
   'w-full border border-line bg-surface px-4 py-3 text-sm outline-none transition-colors focus:border-ink';
+
+const looksLikeEmail = (s: string) => /^\S+@\S+\.\S+$/.test(s.trim());
 
 function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {
   return (
@@ -50,6 +53,7 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
   const [error, setError] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CheckoutResponse | null>(null);
   const [prefilled, setPrefilled] = useState(false);
+  const [discount, setDiscount] = useState<{ code: string; amount: number } | null>(null);
 
   // Start with the country the visitor chose in the header, if we ship there
   useEffect(() => {
@@ -81,6 +85,12 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       });
   }, [user, prefilled, countries]);
 
+  // If the bag changes, the discount must be re-checked, so clear it
+  const itemsKey = items.map((i) => `${i.variantId}:${i.quantity}`).join(',');
+  useEffect(() => {
+    setDiscount(null);
+  }, [itemsKey]);
+
   const selectedCountry = countries.find((c) => c.code === address.country);
   const methods = useMemo(() => selectedCountry?.zone.methods ?? [], [selectedCountry]);
 
@@ -90,9 +100,11 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
   }, [methods]);
 
   const subtotal = cartSubtotal(items);
+  const discountAmount = discount?.amount ?? 0;
+  const itemsAfterDiscount = subtotal - discountAmount; // free delivery is judged on this, same as the server
   const method = methods.find((m) => m.code === methodCode);
   const shippingCost = method
-    ? method.freeOver != null && subtotal >= method.freeOver
+    ? method.freeOver != null && itemsAfterDiscount >= method.freeOver
       ? 0
       : method.price
     : null;
@@ -102,6 +114,21 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
   const update =
     (field: keyof typeof address) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setAddress((a) => ({ ...a, [field]: e.target.value }));
+
+  // "Apply" in the order summary. Returns an error message, or null if it worked
+  const applyDiscount = async (code: string): Promise<string | null> => {
+    try {
+      const result = await previewDiscount({
+        code,
+        email: looksLikeEmail(email) ? email.trim() : undefined,
+        items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      });
+      setDiscount({ code: result.code, amount: result.amount });
+      return null;
+    } catch (err) {
+      return (err as Error).message;
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,6 +141,7 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
         shippingAddress: { ...address, line2: address.line2 || undefined },
         shippingMethod: methodCode,
         displayCurrency: localeCountry.currency,
+        discountCode: discount?.code,
       });
       setCheckout(result);
     } catch (err) {
@@ -136,6 +164,10 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
       </div>
     );
   }
+
+  // On the payment step, show exactly what the server worked out
+  const summaryDiscount = checkout ? checkout.discount : discountAmount;
+  const summaryCode = checkout ? checkout.discountCode : discount?.code ?? null;
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[1.3fr_1fr]">
@@ -229,7 +261,7 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
               <h2 className="text-sm font-medium">Delivery method</h2>
               <div className="mt-4 space-y-2">
                 {methods.map((m) => {
-                  const free = m.freeOver != null && subtotal >= m.freeOver;
+                  const free = m.freeOver != null && itemsAfterDiscount >= m.freeOver;
                   return (
                     <label
                       key={m.code}
@@ -288,7 +320,16 @@ export function CheckoutForm({ countries }: { countries: ShippingCountry[] }) {
           items={items}
           subtotal={checkout?.subtotal ?? subtotal}
           shippingCost={checkout ? checkout.shippingCost : shippingCost}
-        />
+          discount={summaryDiscount}
+          discountCode={summaryCode}
+        >
+          <DiscountCodeBox
+            applied={summaryCode ? { code: summaryCode } : null}
+            locked={!!checkout}
+            onApply={applyDiscount}
+            onRemove={() => setDiscount(null)}
+          />
+        </OrderSummary>
       </div>
     </div>
   );

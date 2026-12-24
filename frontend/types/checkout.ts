@@ -31,6 +31,7 @@ export interface CheckoutRequest {
   shippingAddress: ShippingAddress;
   shippingMethod: string;
   displayCurrency: string;
+  discountCode?: string; // the amount is always worked out by the server
 }
 
 export interface CheckoutResponse {
@@ -39,8 +40,20 @@ export interface CheckoutResponse {
   clientSecret: string;
   subtotal: number;
   shippingCost: number;
+  discount: number;
+  discountCode: string | null;
   total: number;
   reservedForMinutes: number;
+}
+
+// Result of pressing "Apply" on a discount code
+export interface DiscountPreview {
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+  amount: number;   // pence off
+  subtotal: number; // pence
+  appliesToSaleItems: boolean;
 }
 
 export interface OrderConfirmation {

@@ -58,8 +58,16 @@ function itemsTable(order: IOrder): string {
     )
     .join('');
 
+  // Only shown when a discount code was used
+  const discountRow =
+    order.discount > 0
+      ? `<tr><td style="padding:10px 0;font-size:14px;color:#6b6b6b;">Discount${order.discountCode ? ` (${esc(order.discountCode)})` : ''}</td>
+            <td align="right" style="padding:10px 0;font-size:14px;color:#a33a2b;">−${money(order.discount)}</td></tr>`
+      : '';
+
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;">
     ${rows}
+    ${discountRow}
     <tr><td style="padding:10px 0;font-size:14px;color:#6b6b6b;">Delivery</td>
         <td align="right" style="padding:10px 0;font-size:14px;">${order.shippingCost === 0 ? 'Free' : money(order.shippingCost)}</td></tr>
     <tr><td style="padding:10px 0;font-size:16px;font-weight:bold;">Total</td>

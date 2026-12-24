@@ -1,4 +1,4 @@
-import type { CheckoutRequest, CheckoutResponse, OrderConfirmation } from '@/types/checkout';
+import type { CheckoutRequest, CheckoutResponse, DiscountPreview, OrderConfirmation } from '@/types/checkout';
 
 const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api';
 
@@ -18,6 +18,27 @@ export async function startCheckout(body: CheckoutRequest): Promise<CheckoutResp
   }
 
   return json.data as CheckoutResponse;
+}
+
+// Runs in the browser: checks a discount code against the bag (real prices come from the server)
+export async function previewDiscount(body: {
+  code: string;
+  email?: string;
+  items: { variantId: string; quantity: number }[];
+}): Promise<DiscountPreview> {
+  const res = await fetch(`${PUBLIC_API_URL}/discounts/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const json = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    throw new Error(json?.message ?? 'This code could not be applied.');
+  }
+
+  return json.data as DiscountPreview;
 }
 
 // Runs in the browser: loads the order for the "thank you" page
