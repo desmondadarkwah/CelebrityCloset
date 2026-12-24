@@ -29,6 +29,13 @@ import reviewAdminRoutes from './modules/reviews/review.admin.routes';
 
 const app = express();
 
+// On the live server, requests come through the host's proxy.
+// This makes req.ip the VISITOR's real IP, not the proxy's,
+// so rate limits apply per visitor instead of to everyone at once.
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 // ---------- 1. Security ----------
 app.use(helmet());
 
