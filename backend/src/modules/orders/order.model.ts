@@ -49,7 +49,8 @@ export interface IOrder {
   items: IOrderItem[];
   subtotal: number;
   shippingCost: number;
-  discount: number;
+  discount: number;      // pence taken off by a discount code
+  discountCode?: string; // e.g. "WELCOME10"
   total: number;
   currency: 'GBP';
   displayCurrency: string; // what the customer was browsing in
@@ -101,6 +102,7 @@ const orderSchema = new Schema<IOrder>(
     subtotal: { type: Number, required: true, min: 0 },
     shippingCost: { type: Number, required: true, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
+    discountCode: { type: String, uppercase: true, trim: true, index: true },
     total: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'GBP' },
     displayCurrency: { type: String, default: 'GBP' },

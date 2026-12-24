@@ -1,8 +1,9 @@
 import { Types } from 'mongoose';
 import { Category, ICategory } from './category.model';
+import { Product } from '../products/product.model';
 import { AppError } from '../../utils/AppError';
 import { isDuplicateKeyError } from '../../utils/mongoErrors';
-import { CreateCategoryInput } from './category.validation';
+import { CreateCategoryInput, UpdateCategoryInput } from './category.validation';
 
 const MAX_DEPTH = 3; // Department → Category → Subcategory
 
@@ -20,6 +21,34 @@ export async function getCategoryTree() {
   categories.forEach((c) => byId.set(String(c._id), { ...c, children: [] }));
 
   const roots: CategoryNode[] = [];
+  byId.forEach((node) => {
+    if (node.parent) {
+      byId.get(String(node.parent))?.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  });
+
+  return roots;
+}
+
+// ADMIN: every category (hidden ones too), with how many products sit directly in each
+export async function getAdminCategoryTree() {
+  const [categories, counts] = await Promise.all([
+    Category.find().sort({ order: 1, name: 1 }).lean(),
+    Product.aggregate<{ _id: unknown; count: number }>([{ $group: { _id: '$category', count: { $sum: 1 } } }]),
+  ]);
+
+  const countById = new Map(counts.map((c) => [String(c._id), c.count]));
+
+  type AdminNode = (typeof categories)[number] & { productCount: number; children: AdminNode[] };
+
+  const byId = new Map<string, AdminNode>();
+  categories.forEach((c) =>
+    byId.set(String(c._id), { ...c, productCount: countById.get(String(c._id)) ?? 0, children: [] })
+  );
+
+  const roots: AdminNode[] = [];
   byId.forEach((node) => {
     if (node.parent) {
       byId.get(String(node.parent))?.children.push(node);
@@ -65,6 +94,47 @@ export async function createCategory(input: CreateCategoryInput) {
     }
     throw err;
   }
+}
+
+// ADMIN: rename, change size system, hide/show.
+// Uses save() so the model's hook updates the slug when the name changes
+export async function updateCategory(id: string, input: UpdateCategoryInput) {
+  const category = await Category.findById(id);
+  if (!category) throw new AppError('Category not found', 404);
+
+  category.set(input);
+  try {
+    await category.save();
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new AppError('A category with this name already exists here', 409);
+    }
+    throw err;
+  }
+  return category.toObject();
+}
+
+// ADMIN: delete, only if it's empty (no sub-categories, no products)
+export async function deleteCategory(id: string) {
+  const category = await Category.findById(id).select('name').lean();
+  if (!category) throw new AppError('Category not found', 404);
+
+  const [children, products] = await Promise.all([
+    Category.countDocuments({ parent: id }),
+    Product.countDocuments({ category: id }),
+  ]);
+
+  if (children > 0) {
+    throw new AppError(`${category.name} has sub-categories. Delete or hide those first.`, 409);
+  }
+  if (products > 0) {
+    throw new AppError(
+      `${products} product${products === 1 ? ' is' : 's are'} in ${category.name}. Move them to another category, or hide it instead.`,
+      409
+    );
+  }
+
+  await Category.deleteOne({ _id: id });
 }
 
 // Men → [Men, Clothing, Hoodies, Footwear, ...] so filtering by Men includes everything inside it

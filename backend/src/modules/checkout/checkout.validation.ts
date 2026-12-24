@@ -24,6 +24,7 @@ export const checkoutSchema = z.object({
   }),
   shippingMethod: z.string().trim().min(1).max(30),
   displayCurrency: z.string().trim().length(3).toUpperCase().default('GBP'),
+  discountCode: z.string().trim().toUpperCase().max(30).optional(), // the AMOUNT is always worked out by the server
 });
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;

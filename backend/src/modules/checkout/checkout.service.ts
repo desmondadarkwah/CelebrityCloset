@@ -14,9 +14,12 @@ import {
 } from '../orders/reservation.service';
 import { refreshProductSummary } from '../products/product.service';
 import { getRates } from '../currency/currency.service';
+import { evaluateDiscount } from '../discounts/discount.service';
 import { stripe } from '../../config/stripe';
 import { AppError } from '../../utils/AppError';
 import { CheckoutInput } from './checkout.validation';
+
+const STRIPE_MINIMUM = 30; // Stripe won't take a GBP payment under 30p
 
 // "9" with shoe sizes → "UK 9"; "M" → "M"; volume → "100ml"
 function labelFor(options: IVariantOptions, sizeSystem?: string): string {
@@ -95,8 +98,30 @@ export async function createCheckout(input: CheckoutInput, userId?: string) {
 
   // ---- 4. Totals: calculated here, never trusted from the browser ----
   const subtotal = items.reduce((sum, i) => sum + i.lineTotal, 0);
-  const shippingCost = method.freeOver != null && subtotal >= method.freeOver ? 0 : method.price;
-  const total = subtotal + shippingCost;
+
+  // Discount code (items only, never delivery)
+  let discount = 0;
+  let discountCode: string | undefined;
+  if (input.discountCode) {
+    const onSaleByVariant = new Map(
+      variants.map((v) => [String(v._id), v.compareAtPrice != null && v.compareAtPrice > v.price])
+    );
+    const result = await evaluateDiscount(input.discountCode, {
+      email: input.email,
+      lines: items.map((i) => ({ lineTotal: i.lineTotal, onSale: onSaleByVariant.get(String(i.variant)) ?? false })),
+    });
+    discount = result.amount;
+    discountCode = result.code;
+  }
+
+  // Free delivery is judged on what they actually pay for the items (after the discount)
+  const itemsAfterDiscount = subtotal - discount;
+  const shippingCost = method.freeOver != null && itemsAfterDiscount >= method.freeOver ? 0 : method.price;
+  const total = itemsAfterDiscount + shippingCost;
+
+  if (total < STRIPE_MINIMUM) {
+    throw new AppError('The order total is too low to pay by card. Please add another item.', 400);
+  }
 
   const { rates } = await getRates();
   const displayCurrency = rates[input.displayCurrency] ? input.displayCurrency : 'GBP';
@@ -123,7 +148,8 @@ export async function createCheckout(input: CheckoutInput, userId?: string) {
             items,
             subtotal,
             shippingCost,
-            discount: 0,
+            discount,
+            discountCode,
             total,
             currency: 'GBP',
             displayCurrency,
@@ -161,7 +187,7 @@ export async function createCheckout(input: CheckoutInput, userId?: string) {
         currency: 'gbp',
         automatic_payment_methods: { enabled: true },
         receipt_email: input.email,
-        metadata: { orderId: String(orderId), orderNumber },
+        metadata: { orderId: String(orderId), orderNumber, discountCode: discountCode ?? '' },
       },
       { idempotencyKey: `order-${orderId}` }
     );
@@ -174,6 +200,8 @@ export async function createCheckout(input: CheckoutInput, userId?: string) {
       clientSecret: intent.client_secret,
       subtotal,
       shippingCost,
+      discount,
+      discountCode: discountCode ?? null,
       total,
       reservedForMinutes: RESERVATION_MINUTES,
     };
