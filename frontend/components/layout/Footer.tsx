@@ -1,43 +1,19 @@
 import Link from 'next/link';
+import { NAV_LINKS, HELP_LINKS, ABOUT_LINKS, LEGAL_LINKS } from '@/lib/navigation';
+import { SITE, whatsappUrl } from '@/lib/site';
 
 const FOOTER_COLUMNS = [
-  {
-    title: 'Shop',
-    links: [
-      { label: 'New in', href: '/shop/new-in' },
-      { label: 'Men', href: '/shop/men' },
-      { label: 'Women', href: '/shop/women' },
-      { label: 'Fragrance', href: '/shop/fragrance' },
-      { label: 'Gift sets', href: '/shop/gift-sets' },
-      { label: 'Sale', href: '/shop/sale' },
-    ],
-  },
-  {
-    title: 'Help',
-    links: [
-      { label: 'Track your order', href: '/track-order' },
-      { label: 'Shipping', href: '/help/shipping' },
-      { label: 'Returns', href: '/help/returns' },
-      { label: 'Size guide', href: '/help/size-guide' },
-      { label: 'FAQ', href: '/help/faq' },
-      { label: 'Contact us', href: '/contact' },
-    ],
-  },
-  {
-    title: 'Celebrity Closet',
-    links: [
-      { label: 'Our story', href: '/about' },
-      { label: 'Authenticity', href: '/authenticity' },
-      { label: 'Customer reviews', href: '/reviews' },
-    ],
-  },
+  { title: 'Shop', links: NAV_LINKS },
+  { title: 'Help', links: HELP_LINKS },
+  { title: 'Celebrity Closet', links: ABOUT_LINKS },
 ];
 
+// Only links that have been filled in appear
 const SOCIAL_LINKS = [
-  { label: 'Instagram', href: '#' },
-  { label: 'TikTok', href: '#' },
-  { label: 'WhatsApp', href: '#' },
-];
+  { label: 'Instagram', href: SITE.socials.instagram },
+  { label: 'TikTok', href: SITE.socials.tiktok },
+  { label: 'WhatsApp', href: whatsappUrl },
+].filter((s) => s.href);
 
 // The year is cached, since it only changes once a year
 async function Copyright() {
@@ -94,20 +70,30 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className="mt-16 flex flex-col gap-6 border-t border-line pt-8 text-xs text-muted md:flex-row md:items-center md:justify-between">
-          <Copyright />
-
-          <div className="flex gap-6">
-            {SOCIAL_LINKS.map((s) => (
-              <a key={s.label} href={s.href} className="hover:text-ink">
-                {s.label}
-              </a>
-            ))}
+          <div className="space-y-1">
+            <Copyright />
+            <p>
+              {SITE.legalName}
+              {SITE.companyNumber && ` · Registered in England & Wales, company no. ${SITE.companyNumber}`}
+            </p>
           </div>
 
+          {SOCIAL_LINKS.length > 0 && (
+            <div className="flex gap-6">
+              {SOCIAL_LINKS.map((s) => (
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+                  {s.label}
+                </a>
+              ))}
+            </div>
+          )}
+
           <div className="flex gap-6">
-            <Link href="/legal/privacy" className="hover:text-ink">Privacy</Link>
-            <Link href="/legal/terms" className="hover:text-ink">Terms</Link>
-            <Link href="/legal/cookies" className="hover:text-ink">Cookies</Link>
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="hover:text-ink">
+                {l.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

@@ -109,7 +109,7 @@ export async function adjustStock(
   })).data;
 }
 
-// ---------- Brands & categories (for the form's dropdowns) ----------
+// ---------- Brands ----------
 
 export interface BrandOption {
   _id: string;
@@ -117,17 +117,20 @@ export interface BrandOption {
   slug: string;
 }
 
-export interface CategoryNode {
-  _id: string;
-  name: string;
-  slug: string;
-  sizeSystem: string;
-  children: CategoryNode[];
+export interface AdminBrand extends BrandOption {
+  isActive: boolean;
+  productCount: number;
 }
 
+// Active brands only (for the product form's dropdown)
 export async function getBrands(): Promise<BrandOption[]> {
   const res = await fetch(`${PUBLIC_API_URL}/brands`, { cache: 'no-store' });
   return (await res.json()).data;
+}
+
+// Every brand, with product counts (for the Brands admin page)
+export async function listAdminBrands() {
+  return (await adminFetch<AdminBrand[]>('/brands/admin')).data;
 }
 
 export async function createBrand(name: string): Promise<BrandOption> {
@@ -135,6 +138,27 @@ export async function createBrand(name: string): Promise<BrandOption> {
     method: 'POST',
     body: JSON.stringify({ name }),
   })).data;
+}
+
+export async function updateBrand(id: string, input: { name?: string; isActive?: boolean }) {
+  return (await adminFetch<AdminBrand>(`/brands/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })).data;
+}
+
+export async function deleteBrand(id: string) {
+  await adminFetch<null>(`/brands/${id}`, { method: 'DELETE' });
+}
+
+// ---------- Categories ----------
+
+export interface CategoryNode {
+  _id: string;
+  name: string;
+  slug: string;
+  sizeSystem: string;
+  children: CategoryNode[];
 }
 
 export async function getCategoryTree(): Promise<CategoryNode[]> {
@@ -155,6 +179,8 @@ export function flattenCategories(
     ];
   });
 }
+
+// ---------- Money helpers ----------
 
 // "120" or "120.00" or "£120" → 12000 pence (or null if invalid)
 export function toPence(value: string): number | null {
