@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { Price } from '@/components/locale/Price';
 import type { ProductListItem } from '@/types/product';
@@ -13,15 +13,11 @@ const SUGGESTIONS = ['Nike', 'Tech Fleece', 'Puffer', 'Tracksuit', 'Perfume', 'B
 
 export function SearchOverlay({ className = '' }: { className?: string }) {
   const router = useRouter();
-  const pathname = usePathname();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<ProductListItem[] | null>(null);
   const [loading, setLoading] = useState(false);
-
-  // Close when the page changes
-  useEffect(() => setOpen(false), [pathname]);
 
   // While open: focus the box, Esc closes, and the page behind can't scroll
   useEffect(() => {
@@ -64,6 +60,7 @@ export function SearchOverlay({ className = '' }: { className?: string }) {
     };
   }, [q]);
 
+  // Every way of leaving the search closes it, so we don't need to watch the URL
   const goTo = (term: string) => {
     const t = term.trim();
     if (!t) return;

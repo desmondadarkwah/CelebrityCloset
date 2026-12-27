@@ -27,6 +27,32 @@ async function generateUniqueSlug(title: string): Promise<string> {
   return slug;
 }
 
+// Make typed text safe to use inside a search pattern ("c++" or "(" can't break it)
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Search that matches the START of words, so "nik" finds Nike and "air for" finds Air Force 1.
+// Every word typed must match the title, a tag, or the brand name.
+async function buildSearchFilter(q: string) {
+  const words = q.trim().split(/\s+/).filter(Boolean).slice(0, 5).map(escapeRegex);
+  if (words.length === 0) return {};
+
+  const brands = await Brand.find().select('_id name').lean(); // a shop has few brands, so this is cheap
+
+  return {
+    $and: words.map((word) => {
+      const startOfWord = new RegExp(`(^|[^a-z0-9])${word}`, 'i');
+      const brandIds = brands.filter((b) => startOfWord.test(b.name)).map((b) => b._id);
+      return {
+        $or: [
+          { title: startOfWord },
+          { tags: startOfWord },
+          ...(brandIds.length ? [{ brand: { $in: brandIds } }] : []),
+        ],
+      };
+    }),
+  };
+}
+
 // Recalculate the product's summary from its variants:
 // "from £X" price, in-stock flag, and sale info (onSale + biggest % off)
 export async function refreshProductSummary(
@@ -165,7 +191,7 @@ export async function listPublishedProducts(query: ListProductsQuery) {
 
   if (inStock) filter.inStock = true;
   if (onSale) filter.onSale = true;
-  if (q) filter.$text = { $search: q };
+  if (q) Object.assign(filter, await buildSearchFilter(q));
 
   const [items, total] = await Promise.all([
     Product.find(filter)
@@ -223,7 +249,7 @@ export async function updateProduct(productId: string, input: UpdateProductInput
 export async function listAdminProducts({ page, limit, status, q }: AdminListQuery) {
   const filter: Record<string, unknown> = {};
   if (status) filter.status = status;
-  if (q) filter.$text = { $search: q };
+  if (q) Object.assign(filter, await buildSearchFilter(q));
 
   const [items, total] = await Promise.all([
     Product.find(filter)

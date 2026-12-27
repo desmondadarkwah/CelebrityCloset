@@ -36,7 +36,12 @@ export function LoginForm({ next }: { next: string }) {
         <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
       </div>
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-xs text-muted">Password</label>
+        <div className="mb-1.5 flex items-center justify-between">
+          <label htmlFor="password" className="text-xs text-muted">Password</label>
+          <Link href="/account/forgot-password" className="text-xs text-muted underline underline-offset-4 hover:text-ink">
+            Forgot password?
+          </Link>
+        </div>
         <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
       </div>
 

@@ -10,6 +10,8 @@ import {
   FolderTree,
   Tag,
   Truck,
+  Percent,
+  Mail,
   Star,
   LogOut,
   Menu,
@@ -25,6 +27,8 @@ const NAV = [
   { label: 'Categories', href: '/admin/categories', icon: FolderTree },
   { label: 'Brands', href: '/admin/brands', icon: Tag },
   { label: 'Shipping', href: '/admin/shipping', icon: Truck },
+  { label: 'Discounts', href: '/admin/discounts', icon: Percent },
+  { label: 'Newsletter', href: '/admin/newsletter', icon: Mail },
   { label: 'Reviews', href: '/admin/reviews', icon: Star },
 ];
 
@@ -108,7 +112,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <AdminUserContext.Provider value={user}>
       <div className="flex flex-1">
         {/* Desktop sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface p-4 lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-surface p-4 lg:flex">
           <Link href="/admin" className="mb-8 px-3">
             <p className="font-display text-2xl">Celebrity Closet</p>
             <p className="text-xs uppercase tracking-[0.15em] text-muted">Admin</p>
@@ -135,7 +139,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {menuOpen && (
             <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
               <div className="absolute inset-0 bg-ink/40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-surface p-4">
+              <div className="absolute inset-y-0 left-0 flex w-72 flex-col overflow-y-auto bg-surface p-4">
                 <div className="mb-8 flex items-center justify-between px-3">
                   <p className="font-display text-2xl">Admin</p>
                   <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close admin menu">

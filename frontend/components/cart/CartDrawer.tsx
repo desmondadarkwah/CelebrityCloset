@@ -5,13 +5,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { X, Minus, Plus } from 'lucide-react';
 import { useCart, cartCount, cartSubtotal, MAX_PER_ITEM } from '@/lib/cart-store';
+import { useLocale } from '@/lib/locale-store';
+import { useShippingCountries } from '@/hooks/useShippingCountries';
 import { formatPrice } from '@/lib/format';
-import { Price } from '@/components/locale/Price';
-
-const FREE_SHIPPING_THRESHOLD = 10000; // £100, placeholder until the client confirms
 
 export function CartDrawer() {
   const { items, isOpen, close, removeItem, setQuantity } = useCart();
+  const countryCode = useLocale((s) => s.country.code);
+  const countries = useShippingCountries();
 
   // Lock page scroll and close on Escape while open
   useEffect(() => {
@@ -29,8 +30,17 @@ export function CartDrawer() {
 
   const count = cartCount(items);
   const subtotal = cartSubtotal(items);
-  const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
-  const progress = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+
+  // The real free-delivery threshold for the visitor's country (from the admin's Shipping settings).
+  // Hidden if we don't ship there, or delivery there is never free
+  const country = countries?.find((c) => c.code === countryCode);
+  const thresholds = (country?.zone.methods ?? [])
+    .map((m) => m.freeOver)
+    .filter((n): n is number => n != null);
+  const threshold = thresholds.length ? Math.min(...thresholds) : null;
+  const where = !country ? '' : country.code === 'GB' ? 'free UK delivery' : `free delivery to ${country.name}`;
+  const remaining = threshold != null ? threshold - subtotal : 0;
+  const progress = threshold ? Math.min(100, (subtotal / threshold) * 100) : 0;
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Your bag">
@@ -61,19 +71,21 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            {/* Free delivery progress */}
-            <div className="border-b border-line px-6 py-4">
-              <p className="text-sm">
-                {remaining > 0 ? (
-                  <>You're <strong>{formatPrice(remaining)}</strong> away from free UK delivery</>
-                ) : (
-                  <>You've unlocked <strong>free UK delivery</strong></>
-                )}
-              </p>
-              <div className="mt-2 h-1 bg-line">
-                <div className="h-1 bg-accent transition-all" style={{ width: `${progress}%` }} />
+            {/* Free delivery progress: only when the visitor's country has a threshold */}
+            {threshold != null && (
+              <div className="border-b border-line px-6 py-4">
+                <p className="text-sm">
+                  {remaining > 0 ? (
+                    <>You're <strong>{formatPrice(remaining)}</strong> away from {where}</>
+                  ) : (
+                    <>You've unlocked <strong>{where}</strong></>
+                  )}
+                </p>
+                <div className="mt-2 h-1 bg-line">
+                  <div className="h-1 bg-accent transition-all" style={{ width: `${progress}%` }} />
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Items */}
             <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">

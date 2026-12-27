@@ -24,6 +24,8 @@ import currencyRoutes from './modules/currency/currency.routes';
 import checkoutRoutes from './modules/checkout/checkout.routes';
 import discountRoutes from './modules/discounts/discount.routes';
 import discountAdminRoutes from './modules/discounts/discount.admin.routes';
+import newsletterRoutes from './modules/newsletter/newsletter.routes';
+import newsletterAdminRoutes from './modules/newsletter/newsletter.admin.routes';
 import orderAdminRoutes from './modules/orders/order.admin.routes';
 import trackingRoutes from './modules/orders/tracking.routes';
 import statsRoutes from './modules/admin/stats.routes';
@@ -74,6 +76,7 @@ app.use('/api/shipping', shippingRoutes);
 app.use('/api/currency', currencyRoutes);
 app.use('/api/checkout', checkoutRoutes);
 app.use('/api/discounts', discountRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 app.use('/api/orders', trackingRoutes);
 app.use('/api/reviews', reviewRoutes);
 
@@ -87,6 +90,7 @@ app.use('/api/admin/orders', orderAdminRoutes);
 app.use('/api/admin/reviews', reviewAdminRoutes);
 app.use('/api/admin/shipping', shippingAdminRoutes);
 app.use('/api/admin/discounts', discountAdminRoutes);
+app.use('/api/admin/newsletter', newsletterAdminRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/uploads', uploadRoutes);
 

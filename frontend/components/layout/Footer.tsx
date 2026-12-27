@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { NAV_LINKS, HELP_LINKS, ABOUT_LINKS, LEGAL_LINKS } from '@/lib/navigation';
 import { SITE, whatsappUrl } from '@/lib/site';
+import { NewsletterForm } from './NewsletterForm';
 
 const FOOTER_COLUMNS = [
   { title: 'Shop', links: NAV_LINKS },
@@ -35,20 +36,7 @@ export function Footer() {
             </p>
 
             <p className="mt-8 text-sm font-medium">Be first to know about new drops</p>
-            <form className="mt-3 flex border border-ink">
-              <label htmlFor="newsletter-email" className="sr-only">
-                Email address
-              </label>
-              <input
-                id="newsletter-email"
-                type="email"
-                placeholder="Email address"
-                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm outline-none placeholder:text-muted"
-              />
-              <button type="button" className="bg-ink px-5 text-sm text-paper">
-                Sign up
-              </button>
-            </form>
+            <NewsletterForm />
           </div>
 
           {/* Link columns */}
