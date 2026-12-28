@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Instrument_Serif, Manrope } from 'next/font/google';
 import { getLocaleData } from '@/lib/locale';
 import { LocaleInit } from '@/components/locale/LocaleInit';
+import { SITE_URL } from '@/lib/site';
 import './globals.css';
 
 const display = Instrument_Serif({
@@ -18,13 +19,25 @@ const sans = Manrope({
   display: 'swap',
 });
 
+const DESCRIPTION = 'Authentic branded clothing, sneakers, fragrances, bags and gift sets. Shipped from the UK.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL), // turns "/products/x" into full links for Google and previews
   title: {
-    default: 'Celebrity Closet',
+    default: 'Celebrity Closet: authentic branded fashion, shipped from the UK',
     template: '%s | Celebrity Closet',
   },
-  description:
-    'Authentic branded clothing, sneakers, fragrances, bags and gift sets. Shipped from the UK.',
+  description: DESCRIPTION,
+  applicationName: 'Celebrity Closet',
+  openGraph: {
+    type: 'website',
+    siteName: 'Celebrity Closet',
+    locale: 'en_GB',
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
 };
 
 async function LocaleData() {

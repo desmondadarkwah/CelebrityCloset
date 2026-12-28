@@ -38,3 +38,6 @@ export const SITE = {
 };
 
 export const whatsappUrl = SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}` : '';
+
+// The live web address. Set NEXT_PUBLIC_SITE_URL in .env.local (and on the host when going live)
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');

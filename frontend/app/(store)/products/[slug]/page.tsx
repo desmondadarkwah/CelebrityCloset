@@ -1,15 +1,77 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ShieldCheck, Truck, RotateCcw } from 'lucide-react';
-import { getProductBySlug } from '@/lib/products';
+import { getProductBySlug, getProductMeta } from '@/lib/products';
+import { SITE_URL } from '@/lib/site';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductPurchase } from '@/components/product/ProductPurchase';
 import { ProductRatingLink } from '@/components/product/ProductRatingLink';
 import { ProductReviews } from '@/components/product/ProductReviews';
 import { WishlistButton } from '@/components/product/WishlistButton';
+import type { ProductDetail } from '@/types/product';
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Title, description and link-preview photo (from a cached copy, so it's fast)
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const meta = await getProductMeta(slug);
+  if (!meta) return { title: 'Product not found' };
+
+  const title = meta.brand && !meta.title.startsWith(meta.brand) ? `${meta.brand} ${meta.title}` : meta.title;
+  const description =
+    (meta.description || `Shop the ${title} at Celebrity Closet. Authentic, checked by hand and shipped from the UK.`)
+      .replace(/\s+/g, ' ')
+      .slice(0, 155);
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/products/${slug}` },
+    openGraph: {
+      type: 'website',
+      title,
+      description,
+      url: `/products/${slug}`,
+      ...(meta.image && { images: [{ url: meta.image.url, alt: meta.image.alt }] }),
+    },
+  };
+}
+
+// What Google reads: price, stock, brand, rating. Built from LIVE data
+function productJsonLd(product: ProductDetail) {
+  const prices = product.variants.map((v) => v.price);
+  const inStock = product.variants.some((v) => v.available > 0);
+  const low = prices.length ? Math.min(...prices) : product.priceFrom;
+  const high = prices.length ? Math.max(...prices) : product.priceFrom;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    image: product.images.map((i) => i.url),
+    description: product.description || undefined,
+    brand: { '@type': 'Brand', name: product.brand.name },
+    url: `${SITE_URL}/products/${product.slug}`,
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'GBP',
+      lowPrice: (low / 100).toFixed(2),
+      highPrice: (high / 100).toFixed(2),
+      offerCount: product.variants.length,
+      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+    ...(product.ratingCount > 0 && {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: product.ratingAvg,
+        reviewCount: product.ratingCount,
+      },
+    }),
+  };
+}
 
 async function ProductView({ params }: Props) {
   const { slug } = await params;
@@ -19,6 +81,12 @@ async function ProductView({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
+      {/* Structured data for Google (the "<" escape stops it breaking out of the script tag) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)).replace(/</g, '\\u003c') }}
+      />
+
       <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
         <ProductGallery images={product.images} title={product.title} />
 

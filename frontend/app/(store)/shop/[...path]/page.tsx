@@ -1,7 +1,8 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getCategoryByPath } from '@/lib/categories';
+import { getCategoryByPath, getCategoryTitle } from '@/lib/categories';
 import { ProductListing } from '@/components/product/ProductListing';
 import { ProductGridSkeleton } from '@/components/product/ProductGridSkeleton';
 
@@ -9,6 +10,35 @@ type Props = {
   params: Promise<{ path: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { path } = await params;
+  const key = path.join('/');
+
+  if (key === 'new-in') {
+    return {
+      title: 'New in',
+      description: 'The latest authentic branded clothing, sneakers, fragrances and gift sets at Celebrity Closet.',
+      alternates: { canonical: '/shop/new-in' },
+    };
+  }
+  if (key === 'sale') {
+    return {
+      title: 'Sale',
+      description: 'Reduced prices on authentic branded fashion, sneakers and fragrance, while stock lasts.',
+      alternates: { canonical: '/shop/sale' },
+    };
+  }
+
+  const title = await getCategoryTitle(key);
+  if (!title) return { title: 'Not found' };
+
+  return {
+    title,
+    description: `Shop ${title} at Celebrity Closet. Authentic branded pieces, checked by hand and shipped from the UK.`,
+    alternates: { canonical: `/shop/${key}` },
+  };
+}
 
 function PageShell({
   title,
