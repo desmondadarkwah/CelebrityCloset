@@ -26,10 +26,15 @@ export function verifyToken(token: string): TokenPayload {
   return jwt.verify(token, getSecret()) as TokenPayload;
 }
 
+// "lax" (safest) when the shop and API share a domain (celebritycloset.co.uk + api.celebritycloset.co.uk).
+// "none" only works over HTTPS, so it forces secure on.
+const sameSite = process.env.COOKIE_SAMESITE === 'none' ? ('none' as const) : ('lax' as const);
+
 const cookieOptions = {
   httpOnly: true, // JavaScript in the browser can't read it (blocks token theft)
-  secure: process.env.NODE_ENV === 'production', // HTTPS only on the live site
-  sameSite: 'lax' as const, // helps block cross-site request attacks
+  secure: process.env.NODE_ENV === 'production' || sameSite === 'none', // HTTPS only on the live site
+  sameSite, // helps block cross-site request attacks
+  path: '/',
 };
 
 export function setAuthCookie(res: Response, token: string) {

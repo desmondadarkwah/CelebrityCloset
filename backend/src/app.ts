@@ -34,11 +34,10 @@ import reviewAdminRoutes from './modules/reviews/review.admin.routes';
 
 const app = express();
 
-// On the live server, requests come through the host's proxy.
-// This makes req.ip the VISITOR's real IP, not the proxy's,
-// so rate limits apply per visitor instead of to everyone at once.
+// On the live server, requests come through proxies (Render, and Vercel in front of it).
+// TRUST_PROXY = how many, so req.ip is the VISITOR's real IP and rate limits apply per visitor
 if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
+  app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 }
 
 // ---------- 1. Security ----------
@@ -65,6 +64,11 @@ app.use('/api', apiLimiter);
 // ---------- 4. Routes ----------
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Shows which IP the server thinks you have, to check TRUST_PROXY after deploying
+app.get('/api/whoami', (req, res) => {
+  res.json({ ip: req.ip });
 });
 
 // Public
