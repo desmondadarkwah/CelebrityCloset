@@ -10,6 +10,7 @@ import { ProductPurchase } from '@/components/product/ProductPurchase';
 import { ProductRatingLink } from '@/components/product/ProductRatingLink';
 import { ProductReviews } from '@/components/product/ProductReviews';
 import { WishlistButton } from '@/components/product/WishlistButton';
+import { ShareButton } from '@/components/product/ShareButton';
 import type { ProductDetail } from '@/types/product';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -116,18 +117,21 @@ async function ProductView({ params }: Props) {
             />
           </div>
 
-          {/* Save for later */}
-          <div className="mt-3">
-            <WishlistButton
-              variant="page"
-              product={{
-                _id: product._id,
-                slug: product.slug,
-                title: product.title,
-                brandName: product.brand.name,
-                image: product.images[0]?.url,
-              }}
-            />
+          {/* Save for later + Share */}
+          <div className="mt-3 flex gap-2">
+            <div className="flex-1">
+              <WishlistButton
+                variant="page"
+                product={{
+                  _id: product._id,
+                  slug: product.slug,
+                  title: product.title,
+                  brandName: product.brand.name,
+                  image: product.images[0]?.url,
+                }}
+              />
+            </div>
+            <ShareButton title={product.title} slug={product.slug} />
           </div>
 
           {/* Trust points */}
