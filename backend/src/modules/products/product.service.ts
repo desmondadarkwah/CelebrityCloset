@@ -30,6 +30,10 @@ async function generateUniqueSlug(title: string): Promise<string> {
 // Make typed text safe to use inside a search pattern ("c++" or "(" can't break it)
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// One-size variants are saved with no options at all (the database drops the empty section),
+// so always hand back an empty object instead of nothing
+const withOptions = <T extends { options?: unknown }>(v: T) => ({ ...v, options: v.options ?? {} });
+
 // Search that matches the START of words, so "nik" finds Nike and "air for" finds Air Force 1.
 // Every word typed must match the title, a tag, or the brand name.
 async function buildSearchFilter(q: string) {
@@ -88,7 +92,7 @@ export async function getProductById(id: Types.ObjectId | string) {
   if (!product) throw new AppError('Product not found', 404);
 
   const variants = await Variant.find({ product: id }).sort({ createdAt: 1 }).lean();
-  return { ...product, variants };
+  return { ...product, variants: variants.map(withOptions) };
 }
 
 // ADMIN: create a product and its variants together, all or nothing
@@ -149,7 +153,7 @@ export async function getPublishedProductBySlug(slug: string) {
       const available = Math.max(0, v.stock - v.reserved);
       return {
         _id: v._id,
-        options: v.options,
+        options: v.options ?? {},
         price: v.price,
         compareAtPrice: v.compareAtPrice,
         available,

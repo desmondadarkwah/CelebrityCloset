@@ -21,11 +21,12 @@ import { CheckoutInput } from './checkout.validation';
 
 const STRIPE_MINIMUM = 30; // Stripe won't take a GBP payment under 30p
 
-// "9" with shoe sizes → "UK 9"; "M" → "M"; volume → "100ml"
-function labelFor(options: IVariantOptions, sizeSystem?: string): string {
+// "9" with shoe sizes → "UK 9"; "M" → "M"; volume → "100ml"; nothing → "One size"
+function labelFor(options: IVariantOptions | undefined, sizeSystem?: string): string {
+  const o = options ?? {}; // one-size variants are saved with no options at all
   const converts = sizeSystem === 'shoe' || sizeSystem === 'clothing-numeric';
-  const size = options.size ? (converts ? `UK ${options.size}` : options.size) : undefined;
-  return [size, options.volume, options.colour].filter(Boolean).join(' · ') || 'One size';
+  const size = o.size ? (converts ? `UK ${o.size}` : o.size) : undefined;
+  return [size, o.volume, o.colour].filter(Boolean).join(' · ') || 'One size';
 }
 
 export async function createCheckout(input: CheckoutInput, userId?: string) {
