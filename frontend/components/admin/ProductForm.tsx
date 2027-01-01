@@ -89,12 +89,21 @@ export function ProductForm() {
   const updateRow = (key: number, field: keyof Row, value: string) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
 
+  // Returns the ID of the typed brand: reuses it if it already exists, otherwise creates it
+  const ensureBrand = async (name: string): Promise<string> => {
+    const existing = brands.find((b) => b.name.trim().toLowerCase() === name.toLowerCase());
+    if (existing) return existing._id;
+
+    const brand = await createBrand(name);
+    setBrands((b) => [...b, brand].sort((x, y) => x.name.localeCompare(y.name)));
+    return brand._id;
+  };
+
+  // The small "Add" button next to the new-brand box
   const addBrand = async () => {
     if (!newBrand.trim()) return;
     try {
-      const brand = await createBrand(newBrand.trim());
-      setBrands((b) => [...b, brand].sort((x, y) => x.name.localeCompare(y.name)));
-      setBrandId(brand._id);
+      setBrandId(await ensureBrand(newBrand.trim()));
       setNewBrand('');
       setAddingBrand(false);
     } catch (err) {
@@ -106,6 +115,7 @@ export function ProductForm() {
     e.preventDefault();
     setError(null);
 
+    if (!categoryId) return setError('Choose a category.');
     if (rows.length === 0) return setError('Add at least one size.');
 
     const variants = [];
@@ -130,9 +140,26 @@ export function ProductForm() {
 
     setSaving(true);
     try {
+      // If a new brand name was typed but "Add" wasn't clicked, create (or reuse) it now
+      let finalBrandId = brandId;
+      if (addingBrand) {
+        if (!newBrand.trim()) {
+          setSaving(false);
+          return setError('Type the new brand name, or choose an existing brand.');
+        }
+        finalBrandId = await ensureBrand(newBrand.trim());
+        setBrandId(finalBrandId);
+        setNewBrand('');
+        setAddingBrand(false);
+      }
+      if (!finalBrandId) {
+        setSaving(false);
+        return setError('Choose a brand.');
+      }
+
       const created = await createProduct({
         title: title.trim(),
-        brand: brandId,
+        brand: finalBrandId,
         category: categoryId,
         description: description.trim() || undefined,
         details: details
